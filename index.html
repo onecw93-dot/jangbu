@@ -548,15 +548,33 @@
           </div>
         </div>
 
-        <!-- 술 총 수량 통계 카드 (4칸) -->
-        <div class="md:col-span-4 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm flex flex-col justify-center space-y-5">
-          <div class="flex items-center justify-between border-b border-zinc-200 dark:border-darkBorder pb-4">
-            <span class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-semibold">술 총 수량 (선택한 날짜)</span>
-            <span class="text-xl sm:text-2xl font-bold font-mono text-customOrange">{{ todayTotalDrinks }}병</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-semibold">술 총 수량 (이번 달 전체)</span>
-            <span class="text-xl sm:text-2xl font-bold font-mono text-accent">{{ monthTotalDrinks }}병</span>
+        <!-- 술 수량 통계 카드 -->
+        <div class="md:col-span-4 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-3 sm:p-4 rounded-xl shadow-sm flex flex-col justify-center">
+          <div class="grid grid-cols-2 gap-x-3 gap-y-3">
+            <div class="flex flex-col border-b border-zinc-200 dark:border-darkBorder pb-2">
+              <span class="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-semibold">당일 술 수량</span>
+              <span class="text-lg sm:text-xl font-bold font-mono text-customOrange">{{ todayTotalDrinks }}병</span>
+            </div>
+            <div class="flex flex-col border-b border-zinc-200 dark:border-darkBorder pb-2">
+              <span class="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-semibold">이번달 술 수량</span>
+              <span class="text-lg sm:text-xl font-bold font-mono text-accent">{{ monthTotalDrinks }}병</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-semibold">일평균 술 수량</span>
+              <span class="text-base sm:text-lg font-bold font-mono text-zinc-200">{{ drinkAverages.daily.toFixed(1) }}병</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-semibold">주평균 술 수량</span>
+              <span class="text-base sm:text-lg font-bold font-mono text-zinc-200">{{ drinkAverages.weekly.toFixed(1) }}병</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-semibold">월평균 술 수량</span>
+              <span class="text-base sm:text-lg font-bold font-mono text-zinc-200">{{ drinkAverages.monthly.toFixed(1) }}병</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-semibold">테이블당 평균 술 수량</span>
+              <span class="text-base sm:text-lg font-bold font-mono text-zinc-200">{{ drinkAverages.perTable.toFixed(1) }}병</span>
+            </div>
           </div>
         </div>
 
@@ -684,6 +702,10 @@
                           class="px-2 py-0.5 rounded text-[11px] transition">
                     {{ roomWrap._originalRef.isPaid ? '✅ 결제완료' : '결제완료' }}
                   </button>
+                  <span v-if="roomWrap._originalRef.isPaid && getPaidRoomPaymentSummary(roomWrap._originalRef)"
+                        class="text-[10px] sm:text-[11px] font-bold font-mono text-emerald-500 whitespace-nowrap">
+                    {{ getPaidRoomPaymentSummary(roomWrap._originalRef) }}
+                  </span>
                 </div>
               </div>
 
@@ -787,7 +809,7 @@
               <div class="sm:col-span-7 space-y-1.5 bg-zinc-50/50 dark:bg-[#202020] p-2.5 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-between">
                 <div>
                   <div class="flex justify-between items-center mb-1.5">
-                    <label class="text-[10px] font-bold text-customOrange">접대원 (M: 모텔 / P: 개인비 토글)</label>
+                    <label class="text-[10px] font-bold text-customOrange">접대원 (M:모텔 P:개인비 | ○ 가게계산 / × 손님계산)</label>
                     <button @click="addGirl(roomWrap._originalRef)" class="text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded font-bold hover:bg-accent/30">+ 추가</button>
                   </div>
 
@@ -893,7 +915,7 @@
                 <div>
                   <label class="block text-[10px] text-zinc-400 mb-0.5">결제금액 1 (₩)</label>
                   <div class="flex gap-1.5">
-                    <input type="number" v-model.number="roomWrap._originalRef.price" @input="saveData" placeholder="금액 입력" class="no-spin flex-1 min-w-[90px] p-1.5 rounded bg-white dark:bg-[#1e1e1e] border border-zinc-200 dark:border-darkBorder text-accent font-mono font-bold outline-none focus:border-accent text-xs">
+                    <input type="text" inputmode="numeric" :value="formatPaymentInput(roomWrap._originalRef.price)" @input="updateRoomPayment(roomWrap._originalRef, 'price', $event)" placeholder="금액 입력" class="no-spin flex-1 min-w-[90px] p-1.5 rounded bg-white dark:bg-[#1e1e1e] border border-zinc-200 dark:border-darkBorder text-accent font-mono font-bold outline-none focus:border-accent text-xs">
                     <select v-model="roomWrap._originalRef.payMethod" @change="saveData" class="w-[65px] shrink-0 p-1.5 rounded bg-white dark:bg-[#1e1e1e] border border-zinc-200 dark:border-darkBorder text-customOrange font-semibold outline-none text-xs text-center">
                       <option value="현금">현금</option>
                       <option value="카드">카드</option>
@@ -904,7 +926,7 @@
                 <div>
                   <label class="block text-[10px] text-zinc-400 mb-0.5">결제금액 2 (₩)</label>
                   <div class="flex gap-1.5">
-                    <input type="number" v-model.number="roomWrap._originalRef.price2" @input="saveData" placeholder="금액 입력" class="no-spin flex-1 min-w-[90px] p-1.5 rounded bg-white dark:bg-[#1e1e1e] border border-zinc-200 dark:border-darkBorder text-accent font-mono font-bold outline-none focus:border-accent text-xs">
+                    <input type="text" inputmode="numeric" :value="formatPaymentInput(roomWrap._originalRef.price2)" @input="updateRoomPayment(roomWrap._originalRef, 'price2', $event)" placeholder="금액 입력" class="no-spin flex-1 min-w-[90px] p-1.5 rounded bg-white dark:bg-[#1e1e1e] border border-zinc-200 dark:border-darkBorder text-accent font-mono font-bold outline-none focus:border-accent text-xs">
                     <select v-model="roomWrap._originalRef.payMethod2" @change="saveData" class="w-[65px] shrink-0 p-1.5 rounded bg-white dark:bg-[#1e1e1e] border border-zinc-200 dark:border-darkBorder text-customOrange font-semibold outline-none text-xs text-center">
                       <option value="현금">현금</option>
                       <option value="카드">카드</option>
@@ -2202,6 +2224,32 @@
             return total;
           };
 
+          // 결제금액 입력은 화면에 천 단위 쉼표를 표시하고, 데이터에는 숫자로 저장
+          const formatPaymentInput = (value) => {
+            const numeric = Number(String(value ?? '').replace(/,/g, '')) || 0;
+            return numeric > 0 ? Math.floor(numeric).toLocaleString('ko-KR') : '';
+          };
+
+          const updateRoomPayment = (room, key, event) => {
+            const raw = String(event.target.value || '').replace(/[^0-9]/g, '');
+            const numeric = raw ? Number(raw) : 0;
+            room[key] = Number.isFinite(numeric) ? numeric : 0;
+            event.target.value = formatPaymentInput(room[key]);
+            saveData();
+          };
+
+          const getPaidRoomPaymentSummary = (room) => {
+            if (!room) return '';
+            const price1 = Number(room.price) || 0;
+            const price2 = Number(room.price2) || 0;
+            const cash = ((room.payMethod || '현금') === '현금' ? price1 : 0) + ((room.payMethod2 || '카드') === '현금' ? price2 : 0);
+            const card = ((room.payMethod || '현금') === '카드' ? price1 : 0) + ((room.payMethod2 || '카드') === '카드' ? price2 : 0);
+            const parts = [];
+            if (cash > 0) parts.push(`현금 ${cash.toLocaleString('ko-KR')}`);
+            if (card > 0) parts.push(`카드 ${card.toLocaleString('ko-KR')}`);
+            return parts.join(' · ');
+          };
+
           // 구버전 장부 호환: 기존 단일 술 데이터를 복수 술 배열로 한 번만 변환
           const getDrinkItems = (r) => {
             if (!r) return [];
@@ -2768,12 +2816,14 @@
             return filteredCustomers.value.slice(0, 5);
           });
 
+          // 통계용 술 수량: 소맥·특수술 제외, 서비스 수량을 빼지 않은 실제 출고 병수
+          const getCountedDrinkQty = (room) => getDrinkItems(room).reduce((sum, drink) => {
+            if (drink.type !== '12년' && drink.type !== '17년') return sum;
+            return sum + Math.max(0, Number(drink.qty) || 0);
+          }, 0);
+
           const todayTotalDrinks = computed(() => {
-            let total = 0;
-            currentDayData.value.rooms.forEach(r => {
-              total += getDrinkItems(r).reduce((sum, d) => sum + (Number(d.qty) || 0), 0);
-            });
-            return total;
+            return (currentDayData.value.rooms || []).reduce((sum, room) => sum + getCountedDrinkQty(room), 0);
           });
 
           // 수기장부 확대 화면 및 팝업용: 선택 날짜의 술 종류별 수량 합계
@@ -2814,21 +2864,55 @@
             () => updateHandwrittenPopup()
           );
 
-          const monthTotalDrinks = computed(() => {
+          const getSelectedMonthStats = () => {
             const currentYearMonth = `${calendarYear.value}-${String(calendarMonth.value + 1).padStart(2, '0')}`;
-            let monthTotal = 0;
+            let total = 0;
+            let tableCount = 0;
+            const operatingDates = [];
+            const operatingWeeks = new Set();
 
             Object.keys(db.value).forEach(dateKey => {
-              if (dateKey.startsWith(currentYearMonth)) {
-                const dayObj = db.value[dateKey];
-                if (dayObj && dayObj.rooms) {
-                  dayObj.rooms.forEach(r => {
-                    monthTotal += getDrinkItems(r).reduce((sum, d) => sum + (Number(d.qty) || 0), 0);
-                  });
-                }
-              }
+              if (!dateKey.startsWith(currentYearMonth)) return;
+              const dayObj = db.value[dateKey];
+              const rooms = dayObj && Array.isArray(dayObj.rooms) ? dayObj.rooms : [];
+              // 테이블 기록이 없는 날은 휴무일로 보고 영업일 평균에서 제외
+              if (rooms.length === 0) return;
+
+              operatingDates.push(dateKey);
+              tableCount += rooms.length;
+              rooms.forEach(room => { total += getCountedDrinkQty(room); });
+
+              const [year, month, day] = dateKey.split('-').map(Number);
+              const date = new Date(year, month - 1, day);
+              const mondayOffset = (date.getDay() + 6) % 7;
+              date.setDate(date.getDate() - mondayOffset);
+              operatingWeeks.add(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`);
             });
-            return monthTotal;
+
+            return { total, operatingDays: operatingDates.length, operatingWeeks: operatingWeeks.size, tableCount };
+          };
+
+          const monthTotalDrinks = computed(() => getSelectedMonthStats().total);
+
+          const drinkAverages = computed(() => {
+            const selectedMonth = getSelectedMonthStats();
+            let cumulativeTotal = 0;
+            const monthsWithRecords = new Set();
+
+            Object.keys(db.value).forEach(dateKey => {
+              const dayObj = db.value[dateKey];
+              const rooms = dayObj && Array.isArray(dayObj.rooms) ? dayObj.rooms : [];
+              if (rooms.length === 0) return;
+              monthsWithRecords.add(dateKey.substring(0, 7));
+              rooms.forEach(room => { cumulativeTotal += getCountedDrinkQty(room); });
+            });
+
+            return {
+              daily: selectedMonth.operatingDays ? selectedMonth.total / selectedMonth.operatingDays : 0,
+              weekly: selectedMonth.operatingWeeks ? selectedMonth.total / selectedMonth.operatingWeeks : 0,
+              monthly: monthsWithRecords.size ? cumulativeTotal / monthsWithRecords.size : 0,
+              perTable: selectedMonth.tableCount ? selectedMonth.total / selectedMonth.tableCount : 0
+            };
           });
 
           const dailyRoomCountMap = computed(() => {
@@ -2888,7 +2972,7 @@
 
           return {
             theme, setTheme, selectedDate, formatDateWithWeekday, searchQuery, currentDayData, saveData, addRoomCard, deleteRoom, addGirl, removeGirl, filteredRooms, filteredGirls, filteredCustomers,
-            todayTotalDrinks, handwrittenDailyDrinkSummary, monthTotalDrinks, calendarYear, calendarMonth, calendarDays, dailyRoomCountMap, prevMonth, nextMonth, selectDateFromCalendar, exportJSON, resizeTextarea, calculateGirlFee, calculateRoomTotalCash, calculateRoomTotalCard, formatKoreanFee, formatKoreanWonFull,
+            todayTotalDrinks, handwrittenDailyDrinkSummary, monthTotalDrinks, drinkAverages, formatPaymentInput, updateRoomPayment, getPaidRoomPaymentSummary, calendarYear, calendarMonth, calendarDays, dailyRoomCountMap, prevMonth, nextMonth, selectDateFromCalendar, exportJSON, resizeTextarea, calculateGirlFee, calculateRoomTotalCash, calculateRoomTotalCard, formatKoreanFee, formatKoreanWonFull,
             totalAutoCash, totalAutoCard,
             isLoggedIn, authError, authForm, handleLogin, handleLogout,
             roomQuickNavList, jumpToRoom, scrollToTop, scrollToLastRoom, syncStatus, addExtraItem, removeExtraItem, getExtraAmount,

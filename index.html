@@ -54,6 +54,14 @@
       -moz-appearance: textfield;
       appearance: textfield;
     }
+    select.hide-selected-text option {
+      color: #f4f4f5;
+      background-color: #1a1a1a;
+    }
+    html:not(.dark) select.hide-selected-text option {
+      color: #18181b;
+      background-color: #ffffff;
+    }
   </style>
 </head>
 <body class="bg-zinc-100 dark:bg-darkBg text-zinc-800 dark:text-zinc-100 p-4 sm:p-6 md:p-8 min-h-screen transition-colors duration-200">
@@ -833,7 +841,7 @@
 
                         <input type="text" v-model="g.name" @input="saveData" placeholder="이름" class="w-[14%] min-w-0 px-1 py-1 text-xs rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none">
                         
-                        <select v-model="g.office" @change="saveData" class="w-[20%] min-w-0 px-0.5 py-1 text-[11px] rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-customOrange font-semibold outline-none">
+                        <select v-model="g.office" @change="saveData" :class="g.office === '사무실' ? 'hide-selected-text text-transparent' : 'text-customOrange'" class="w-[20%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-semibold outline-none">
                           <option value="사무실">사무실</option>
                           <option value="거성">거성</option>
                           <option value="대한">대한</option>
@@ -846,7 +854,7 @@
                           <option value="퀸">퀸</option>
                         </select>
 
-                        <select v-model="g.tc" @change="saveData" class="w-[15%] min-w-0 px-0.5 py-1 text-[11px] rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-accent font-mono font-bold outline-none text-center">
+                        <select v-model="g.tc" @change="saveData" :class="g.tc === '' ? 'hide-selected-text text-transparent' : 'text-accent'" class="w-[15%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-mono font-bold outline-none text-center">
                           <option value="">시간1</option>
                           <option value="+1">+1</option>
                           <option value="+2">+2</option>
@@ -862,7 +870,7 @@
                           <option value="외부1H">외부 1H</option><option value="외부2H">외부 2H</option><option value="외부3H">외부 3H</option><option value="외부4H">외부 4H</option><option value="외부5H">외부 5H</option><option value="외부6H">외부 6H</option>
                         </select>
 
-                        <select v-model="g.tc2" @change="saveData" class="w-[15%] min-w-0 px-0.5 py-1 text-[11px] rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-accent font-mono font-bold outline-none text-center">
+                        <select v-model="g.tc2" @change="saveData" :class="g.tc2 === '' ? 'hide-selected-text text-transparent' : 'text-accent'" class="w-[15%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-mono font-bold outline-none text-center">
                           <option value="">시간2</option>
                           <option value="+1">+1</option>
                           <option value="+2">+2</option>
@@ -1304,7 +1312,7 @@
             };
           };
 
-          venuesData = ref({
+          const venuesData = ref({
             gokugyeu: { db: {} },
             noliter: { db: {} }
           });
@@ -1572,7 +1580,6 @@
               }
             }
           };
-
 
           // 수기장부 확대 화면 및 팝업 날짜 이동: 하루 단위로 이동하며 이미지가 없는 날짜도 표시
           const changeHandwrittenDate = (offset) => {
@@ -1920,7 +1927,40 @@
             previewGirl.value = null;
           };
 
-          // [수정됨] 접대원 프로필 사진 업로드 로직 (upsert: false 및 안전한 고유 파일명/URL 획득)
+          const normalizeAndCompressImage = async (rawFile) => {
+            const fileName = (rawFile.name || '').toLowerCase();
+            const mime = (rawFile.type || '').toLowerCase();
+            const isHeic = mime.includes('heic') || mime.includes('heif') || /\.(heic|heif)$/.test(fileName);
+            let sourceBlob = rawFile;
+
+            if (isHeic && typeof window.heic2any === 'function') {
+              const converted = await window.heic2any({ blob: rawFile, toType: 'image/jpeg', quality: 0.9 });
+              sourceBlob = Array.isArray(converted) ? converted[0] : converted;
+            }
+
+            const objectUrl = URL.createObjectURL(sourceBlob);
+            try {
+              const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = reject;
+                image.src = objectUrl;
+              });
+              const maxSide = 1200;
+              const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+              canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+              return new File([blob || sourceBlob], 'profile.jpg', { type: 'image/jpeg' });
+            } finally {
+              URL.revokeObjectURL(objectUrl);
+            }
+          };
+
+          // 접대원 프로필 사진 업로드 로직
           const handlePhotoUpload = async (event, girlObj) => {
             const rawFile = event.target.files[0];
             if (!rawFile) return;
@@ -1937,7 +1977,7 @@
               const fileExt = 'jpg';
               const safeFileName = `img_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
 
-              const { data, error } = await supabaseClient.storage
+              const { error } = await supabaseClient.storage
                 .from(STORAGE_BUCKET)
                 .upload(safeFileName, file, {
                   cacheControl: '3600',
@@ -1986,6 +2026,8 @@
                 .select('*')
                 .in('key', ['bar_jangbu_cloud_data', 'bar_jangbu_venues_data', 'bar_jangbu_integrated_masters_v1'])
                 .order('updated_at', { ascending: false });
+
+              if (error) throw error;
 
               let loaded = false;
               if (data && data.length > 0) {
@@ -2219,12 +2261,10 @@
             };
             total += parseOfficeValue(g.tc);
             total += parseOfficeValue(g.tc2);
-            // 외부 TC는 별도 추가 합산하며 시간당 5만원
             if (!(String(g.tc || '').startsWith('외부') || String(g.tc2 || '').startsWith('외부'))) total += getExternalHours(g) * 50000;
             return total;
           };
 
-          // 결제금액 입력은 화면에 천 단위 쉼표를 표시하고, 데이터에는 숫자로 저장
           const formatPaymentInput = (value) => {
             const numeric = Number(String(value ?? '').replace(/,/g, '')) || 0;
             return numeric > 0 ? Math.floor(numeric).toLocaleString('ko-KR') : '';
@@ -2250,7 +2290,6 @@
             return parts.join(' · ');
           };
 
-          // 구버전 장부 호환: 기존 단일 술 데이터를 복수 술 배열로 한 번만 변환
           const getDrinkItems = (r) => {
             if (!r) return [];
             if (!Array.isArray(r.drinkItems)) {
@@ -2284,7 +2323,6 @@
             return 0;
           };
 
-          // 술 종류별 현금/카드 구분. 소맥은 선택한 금액을 현금·카드 동일 적용
           const getDrinkCardUnitPrice = (drinkType, specialPrice = 0, drink = null) => {
             if (drinkType === '12년') return 150000;
             if (drinkType === '17년') return 200000;
@@ -2295,7 +2333,6 @@
 
           const getDrinkItemTotalPrice = (drink, mode) => {
             if (!drink || !drink.type) return 0;
-            // 소맥은 수량/기본 단가를 적용하지 않고, 선택된 금액만 1회 합산한다.
             if (drink.type === '소맥') return Math.max(0, Number(drink.somaekPrice) || 0);
             const unitPrice = mode === 'cash'
               ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)
@@ -2315,8 +2352,6 @@
           const onDrinkTypeChange = (drink) => {
             if ((drink.type === '12년' || drink.type === '17년') && Number(drink.qty) > 20) drink.qty = 20;
             if (drink.type === '소맥') {
-              // 소맥은 종류를 선택한 것만으로 기본 금액이 붙지 않도록 초기화한다.
-              // 실제 금액은 아래 금액 드롭다운에서 선택한 값만 계산한다.
               drink.somaekPrice = 0;
               drink.serviceQty = 0;
             }
@@ -2353,7 +2388,6 @@
             }
           };
 
-          // M, P 독립 토글 버튼 관련 함수
           const cycleGirlMotel = (g) => {
             if (!g.motelState) {
               g.motelState = 'store';
@@ -2445,7 +2479,6 @@
 
           const calculateRoomTotalCard = (r) => getDrinkTotalPrice(r, 'card') + getCommonExtraFee(r, 'card');
 
-          // 당일 사무실별 TC · 가게 계산 개인비(P○) 합산 집계
           const officeDailySummaryList = computed(() => {
             const rooms = currentDayData.value.rooms || [];
             const officeMap = new Map();
@@ -2498,7 +2531,6 @@
             return officeDailySummaryList.value.reduce((acc, cur) => acc + cur.totalAmount, 0);
           });
 
-          // 일일 정산 모텔/개인비 통계 계산
           const todayMotelStoreCount = computed(() => {
             let count = 0;
             currentDayData.value.rooms.forEach(r => {
@@ -2626,7 +2658,7 @@
 
           const addGirl = (roomObj) => {
             if (!roomObj.girls) roomObj.girls = [];
-            roomObj.girls.push({ name: "", office: "사무실", tc: "1H", tc2: "", isChomisi: false, externalTc: "", externalHours: 1, motelState: "", personalState: "" });
+            roomObj.girls.push({ name: "", office: "사무실", tc: "", tc2: "", isChomisi: false, externalTc: "", externalHours: 1, motelState: "", personalState: "" });
             saveData();
           };
 
@@ -2816,7 +2848,6 @@
             return filteredCustomers.value.slice(0, 5);
           });
 
-          // 통계용 술 수량: 소맥·특수술 제외, 서비스 수량을 빼지 않은 실제 출고 병수
           const getCountedDrinkQty = (room) => getDrinkItems(room).reduce((sum, drink) => {
             if (drink.type !== '12년' && drink.type !== '17년') return sum;
             return sum + Math.max(0, Number(drink.qty) || 0);
@@ -2826,7 +2857,6 @@
             return (currentDayData.value.rooms || []).reduce((sum, room) => sum + getCountedDrinkQty(room), 0);
           });
 
-          // 수기장부 확대 화면 및 팝업용: 선택 날짜의 술 종류별 수량 합계
           const handwrittenDailyDrinkSummary = computed(() => {
             const counts = new Map();
             (currentDayData.value.rooms || []).forEach(room => {
@@ -2848,7 +2878,6 @@
             return { total: details.reduce((sum, item) => sum + item.qty, 0), details };
           });
 
-          // currentDayData 및 handwrittenDailyDrinkSummary 선언 이후에 동기화 watch 등록
           watch(
             () => {
               const day = currentDayData.value;
@@ -2875,7 +2904,6 @@
               if (!dateKey.startsWith(currentYearMonth)) return;
               const dayObj = db.value[dateKey];
               const rooms = dayObj && Array.isArray(dayObj.rooms) ? dayObj.rooms : [];
-              // 테이블 기록이 없는 날은 휴무일로 보고 영업일 평균에서 제외
               if (rooms.length === 0) return;
 
               operatingDates.push(dateKey);

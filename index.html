@@ -743,17 +743,17 @@
             </div>
 
             <fieldset :disabled="roomWrap._originalRef.isCredit || roomWrap._originalRef.isPaid" class="border-0 p-0 m-0 min-w-0 disabled:opacity-75">
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
               
               <!-- 왼쪽 컬럼: 손님 -> RT -> 술/수량(위) -> 추가항목(아래) 배치 -->
-              <div class="sm:col-span-5 space-y-2">
+              <div class="sm:col-span-4 space-y-1.5 min-w-0">
                 <div>
                   <label class="block text-[10px] text-zinc-400 mb-0.5">손님</label>
-                  <input type="text" v-model="roomWrap._originalRef.customer" @input="saveData" placeholder="손님 이름 / 특징" class="w-full p-2 rounded bg-zinc-50 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
+                  <input type="text" v-model="roomWrap._originalRef.customer" @input="saveData" placeholder="손님 이름 / 특징" class="w-full min-w-0 p-1.5 rounded bg-zinc-50 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
                 </div>
 
                 <!-- RT (+2만) 단독 배치 -->
-                <div class="flex items-center bg-zinc-50 dark:bg-[#1a1a1a] p-2 rounded border border-zinc-200 dark:border-darkBorder">
+                <div class="flex items-center bg-zinc-50 dark:bg-[#1a1a1a] p-1.5 rounded border border-zinc-200 dark:border-darkBorder">
                   <label class="flex items-center gap-1.5 cursor-pointer select-none">
                     <input type="checkbox" v-model="roomWrap._originalRef.rtChecked" @change="saveData" class="w-3.5 h-3.5 accent-accent cursor-pointer">
                     <span class="text-[11px] font-bold text-accent">RT (+2만)</span>
@@ -761,24 +761,24 @@
                 </div>
 
                 <!-- 술 종류별 복수 입력 -->
-                <div class="rounded border border-zinc-200 dark:border-darkBorder bg-zinc-50 dark:bg-[#1a1a1a] p-2">
+                <div class="rounded border border-zinc-200 dark:border-darkBorder bg-zinc-50 dark:bg-[#1a1a1a] p-1.5 min-w-0">
                   <div class="flex justify-between items-center mb-1.5">
                     <label class="block text-[10px] text-zinc-400">술 종류 / 금액 / 수량</label>
                     <button @click="addDrinkItem(roomWrap._originalRef)" class="text-[10px] bg-accent/15 text-accent px-2 py-1 rounded font-bold">+ 술 추가</button>
                   </div>
                   <div v-for="(drink, drinkIdx) in getDrinkItems(roomWrap._originalRef)" :key="'drink_'+drinkIdx" class="border-b border-zinc-200 dark:border-darkBorder last:border-0 py-1.5 space-y-1">
                     <div class="flex gap-1 items-center">
-                      <select v-model="drink.type" @change="onDrinkTypeChange(drink)" class="flex-1 min-w-0 p-1.5 rounded bg-white dark:bg-[#222] border border-zinc-300 dark:border-darkBorder text-zinc-800 dark:text-zinc-100 outline-none text-xs">
+                      <select v-model="drink.type" @change="onDrinkTypeChange(drink)" class="w-[40%] min-w-0 flex-none appearance-none p-1.5 rounded bg-white dark:bg-[#222] border border-zinc-300 dark:border-darkBorder text-zinc-800 dark:text-zinc-100 outline-none text-xs">
                         <option value="">술 선택</option><option value="12년">12년</option><option value="17년">17년</option><option value="소맥">소맥</option><option value="특수">특수</option>
                       </select>
                       <select v-if="drink.type === '소맥'" v-model.number="drink.somaekPrice" @change="saveData" class="flex-1 min-w-0 p-1.5 rounded bg-white dark:bg-[#222] border border-accent/50 text-accent font-bold outline-none text-xs text-center">
                         <option :value="0">소맥 금액 선택</option><option v-for="n in 10" :key="'sm'+n" :value="n * 10000">{{ n.toLocaleString() }}만원</option><option :value="-1">직접 입력</option>
                       </select>
                       <template v-else>
-                        <select v-model.number="drink.qty" @change="saveData" class="w-[25%] min-w-0 p-1.5 rounded bg-white dark:bg-[#222] border border-zinc-300 dark:border-darkBorder text-accent font-bold outline-none text-xs text-center">
+                        <select v-model.number="drink.qty" @change="saveData" class="w-[25%] min-w-0 appearance-none p-1.5 rounded bg-white dark:bg-[#222] border border-zinc-300 dark:border-darkBorder text-accent font-bold outline-none text-xs text-center">
                           <option v-for="n in (drink.type === '12년' || drink.type === '17년' ? 20 : 30)" :key="'dq'+n" :value="n">{{ n }}병</option>
                         </select>
-                        <select v-model.number="drink.serviceQty" @change="saveData" class="w-[25%] min-w-0 p-1.5 rounded bg-white dark:bg-[#222] border border-rose-500/50 text-rose-400 font-bold outline-none text-[11px] text-center" title="서비스 수량">
+                        <select v-model.number="drink.serviceQty" @change="saveData" class="w-[25%] min-w-0 appearance-none p-1.5 rounded bg-white dark:bg-[#222] border border-rose-500/50 text-rose-400 font-bold outline-none text-[11px] text-center" title="서비스 수량">
                           <option :value="0">S:0</option><option v-for="n in Math.min(10, Number(drink.qty)||0)" :key="'ds'+n" :value="n">S:{{ n }}</option>
                         </select>
                       </template>
@@ -800,7 +800,7 @@
                   </div>
                 </div>
                 <!-- 동적 추가 항목 영역 (아래쪽 배치) -->
-                <div class="flex flex-col gap-1.5 bg-zinc-50 dark:bg-[#1a1a1a] p-2 rounded border border-zinc-200 dark:border-darkBorder">
+                <div class="flex flex-col gap-1.5 bg-zinc-50 dark:bg-[#1a1a1a] p-1.5 rounded border border-zinc-200 dark:border-darkBorder min-w-0">
                   <div class="flex justify-between items-center mb-1">
                     <span class="text-[10px] font-bold text-customOrange">추가 항목 (담배/음식/현금/팁)</span>
                     <button @click="addExtraItem(roomWrap._originalRef)" class="text-[10px] bg-customOrange/20 text-customOrange px-1.5 py-0.5 rounded font-bold hover:bg-customOrange/30">+ 추가</button>
@@ -836,14 +836,14 @@
               </div>
 
               <!-- 오른쪽 컬럼: 방 내 접대원 관리 영역 (M, P 독립 토글 버튼) -->
-              <div class="sm:col-span-7 space-y-1.5 bg-zinc-50/50 dark:bg-[#202020] p-2.5 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-between">
+              <div class="sm:col-span-8 space-y-1.5 bg-zinc-50/50 dark:bg-[#202020] p-2.5 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-between min-w-0">
                 <div>
-                  <div class="flex justify-between items-center mb-1.5">
-                    <label class="text-[10px] font-bold text-customOrange">접대원 (M:모텔 P:개인비 A:안타 15만 | ○ 가게계산 / × 손님계산)</label>
-                    <button @click="addGirl(roomWrap._originalRef)" class="text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded font-bold hover:bg-accent/30">+ 추가</button>
+                  <div class="flex justify-between items-center gap-2 mb-1.5">
+                    <label class="text-[10px] font-bold text-customOrange min-w-0">접대원 (M:모텔 P:개인비 A:안타 | ○ 가게계산 / × 손님계산)</label>
+                    <button @click="addGirl(roomWrap._originalRef)" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center min-w-[44px] h-7 text-[10px] bg-accent/20 text-accent px-2 rounded font-bold hover:bg-accent/30">+ 추가</button>
                   </div>
 
-                  <div class="space-y-1.5 pr-0">
+                  <div class="space-y-1.5 pr-0" data-girl-list>
                     <div v-for="(g, gIdx) in roomWrap._originalRef.girls" :key="gIdx"
                          class="p-0.5 flex flex-col gap-1 transition">
                       
@@ -866,7 +866,7 @@
                           {{ getAntaLabel(g.antaState) }}
                         </button>
 
-                        <input type="text" v-model="g.name" @input="saveData" placeholder="이름" class="w-[14%] min-w-0 px-1 py-1 text-xs rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none">
+                        <input type="text" v-model="g.name" @input="saveData" @keydown.tab="focusNextGirlName($event)" data-girl-name-input placeholder="이름" class="w-[14%] min-w-0 px-1 py-1 text-xs rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none">
                         
                         <select v-model="g.office" @change="saveData" :class="g.office === '사무실' ? 'hide-selected-text text-transparent' : 'text-customOrange'" class="w-[20%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-semibold outline-none">
                           <option value="사무실">사무실</option>
@@ -2755,6 +2755,20 @@
             if (!roomObj.girls) roomObj.girls = [];
             roomObj.girls.push({ name: "", office: "사무실", tc: "", tc2: "", isChomisi: false, externalTc: "", externalHours: 1, motelState: "", personalState: "", antaState: "" });
             saveData();
+          };
+
+          // 이름 입력란에서 Tab을 누르면 같은 테이블의 다음 접대원 이름 입력란으로 이동한다.
+          const focusNextGirlName = (event) => {
+            if (event.shiftKey) return;
+            const list = event.currentTarget.closest('[data-girl-list]');
+            if (!list) return;
+            const inputs = Array.from(list.querySelectorAll('[data-girl-name-input]'));
+            const currentIndex = inputs.indexOf(event.currentTarget);
+            const nextInput = inputs[currentIndex + 1];
+            if (nextInput) {
+              event.preventDefault();
+              nextInput.focus();
+            }
           };
 
           const removeGirl = (roomObj, gIdx) => {

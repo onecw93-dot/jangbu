@@ -725,8 +725,15 @@
               </div>
 
               <div class="flex items-center gap-2 flex-wrap justify-end">
-                <span class="text-[10px] text-zinc-400" :title="'출근 접대원: ' + ((roomWrap._originalRef.girls || []).map(g => g.name).filter(Boolean).join(', ') || '없음')">
-                  출근: <strong class="text-customOrange">{{ (roomWrap._originalRef.girls || []).map(g => (g.name || '').trim()).filter(Boolean).join(', ') || '없음' }}</strong>
+                <span class="text-[10px] text-zinc-400" :title="'출근자: ' + (getAttendanceLabel(roomWrap._date) || '없음')">
+                  출근:
+                  <template v-if="getAttendancePeople(roomWrap._date).length">
+                    <strong v-for="(person, personIdx) in getAttendancePeople(roomWrap._date)" :key="person.key"
+                            :class="person.key === 'hakmyeong' ? 'text-purple-600 dark:text-purple-400' : 'text-orange-600 dark:text-orange-400'">
+                      {{ personIdx ? ' · ' : '' }}{{ person.name }}
+                    </strong>
+                  </template>
+                  <strong v-else class="text-zinc-500">없음</strong>
                 </span>
                 <button @click="openInvoiceModal(roomWrap)" class="text-xs bg-customOrange hover:bg-orange-600 text-zinc-950 font-bold px-2.5 py-1 rounded transition shadow-sm">
                   🧾 계산서 보기
@@ -2755,6 +2762,16 @@
             saveData();
           };
 
+          // 테이블의 접대원 배정 명단이 아닌, 해당 영업일의 실제 출근 체크(학명/경민)를 표시한다.
+          const getAttendancePeople = (dateKey) => {
+            const attendance = (db.value[dateKey] && db.value[dateKey].attendance) || {};
+            const people = [];
+            if (attendance.hakmyeong) people.push({ key: 'hakmyeong', name: '학명' });
+            if (attendance.kyungmin) people.push({ key: 'kyungmin', name: '경민' });
+            return people;
+          };
+          const getAttendanceLabel = (dateKey) => getAttendancePeople(dateKey).map(person => person.name).join(' · ');
+
           const filteredRooms = computed(() => {
             const q = searchQuery.value.toLowerCase().trim();
             const onlyCredit = filterCreditOnly.value;
@@ -3091,7 +3108,7 @@
             todayTotalDrinks, handwrittenDailyDrinkSummary, monthTotalDrinks, drinkAverages, formatPaymentInput, updateRoomPayment, getPaidRoomPaymentSummary, calendarYear, calendarMonth, calendarDays, dailyRoomCountMap, prevMonth, nextMonth, selectDateFromCalendar, exportJSON, resizeTextarea, calculateGirlFee, calculateRoomTotalCash, calculateRoomTotalCard, formatKoreanFee, formatKoreanWonFull,
             totalAutoCash, totalAutoCard,
             isLoggedIn, authError, authForm, handleLogin, handleLogout,
-            roomQuickNavList, jumpToRoom, scrollToTop, scrollToLastRoom, syncStatus, addExtraItem, removeExtraItem, getExtraAmount,
+            roomQuickNavList, jumpToRoom, scrollToTop, scrollToLastRoom, syncStatus, addExtraItem, removeExtraItem, getExtraAmount, getAttendanceLabel, getAttendancePeople,
             previewGirl, openPhotoModal, closePhotoModal, handlePhotoUpload, removeGirlPhoto,
             isHandwrittenModalOpen, isHandwrittenUploading, handwrittenUploadStage, handwrittenUploadProgress, handwrittenUploadError, openHandwrittenModal, openHandwrittenPopup, closeHandwrittenModal, changeHandwrittenDate, handleHandwrittenPhotoUpload, handleHandwrittenDrop, removeHandwrittenPhoto,
             isGirlsExpanded, isCustomersExpanded, displayedGirls, displayedCustomers,

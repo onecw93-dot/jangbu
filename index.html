@@ -62,6 +62,24 @@
       color: #18181b;
       background-color: #ffffff;
     }
+    /* 모바일 접대원 입력행 전체를 하나의 가로 스크롤 영역으로 처리 */
+    .girl-row-scroll { min-width: 0; width: 100%; }
+    .girl-row-inner { min-width: 0; }
+    @media (max-width: 639px) {
+      .girl-row-scroll {
+        width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+        overscroll-behavior-x: contain;
+      }
+      .girl-row-inner {
+        display: flex; flex-wrap: nowrap; width: max-content; min-width: 100%; gap: 4px;
+      }
+      .girl-row-inner .girl-name-field { flex: 0 0 50px; width: 50px; min-width: 50px; }
+      .girl-row-inner .girl-office-field { flex: 0 0 50px; width: 50px; min-width: 50px; }
+      .girl-row-inner select[v-model="g.tc"],
+      .girl-row-inner select[v-model="g.tc2"] { flex: 0 0 54px; width: 54px; min-width: 54px; }
+      .girl-row-inner > span { flex: 0 0 76px; width: 76px; min-width: 76px; }
+    }
   </style>
 </head>
 <body class="bg-zinc-100 dark:bg-darkBg text-zinc-800 dark:text-zinc-100 p-4 sm:p-6 md:p-8 min-h-screen transition-colors duration-200">
@@ -847,7 +865,8 @@
                     <div v-for="(g, gIdx) in roomWrap._originalRef.girls" :key="gIdx"
                          class="p-0.5 flex flex-col gap-1 transition">
                       
-                      <div class="flex gap-1 items-center min-w-0">
+                      <div class="girl-row-scroll">
+                        <div class="girl-row-inner flex gap-1 items-center min-w-0">
                         <label class="flex items-center justify-center gap-0.5 text-[10px] text-customOrange font-bold shrink-0 w-7 cursor-pointer" title="초 체크 시 사무실 지급 TC 시간당 4만원">
                           <input type="checkbox" v-model="g.isChomisi" @change="saveData" class="w-3 h-3 accent-customOrange">초
                         </label>
@@ -866,9 +885,9 @@
                           {{ getAntaLabel(g.antaState) }}
                         </button>
 
-                        <input type="text" v-model="g.name" @input="saveData" @keydown.tab="focusNextGirlName($event)" data-girl-name-input placeholder="이름" class="w-[14%] min-w-0 px-1 py-1 text-xs rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none">
+                          <input type="text" v-model="g.name" @input="saveData" @keydown.tab="focusNextGirlName($event)" data-girl-name-input placeholder="이름" class="girl-name-field w-[14%] min-w-0 px-1 py-1 text-xs rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none">
                         
-                        <select v-model="g.office" @change="saveData" :class="g.office === '사무실' ? 'hide-selected-text text-transparent' : 'text-customOrange'" class="w-[20%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-semibold outline-none">
+                          <select v-model="g.office" @change="saveData" :class="g.office === '사무실' ? 'hide-selected-text text-transparent' : 'text-customOrange'" class="girl-office-field w-[20%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-semibold outline-none">
                           <option value="사무실">사무실</option>
                           <option value="거성">거성</option>
                           <option value="대한">대한</option>
@@ -879,8 +898,8 @@
                           <option value="하이디">하이디</option>
                           <option value="현대">현대</option>
                           <option value="퀸">퀸</option>
-                        </select>
-
+                          </select>
+                        
                         <select v-model="g.tc" @change="saveData" :class="g.tc === '' ? 'hide-selected-text text-transparent' : 'text-accent'" class="w-[15%] min-w-0 px-0.5 py-1 text-[11px] appearance-none rounded bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder font-mono font-bold outline-none text-center">
                           <option value="">시간1</option>
                           <option value="+1">+1</option>
@@ -918,6 +937,7 @@
                         </span>
 
                         <button @click="removeGirl(roomWrap._originalRef, gIdx)" class="w-[6%] text-rose-500 font-bold py-1 text-xs shrink-0 text-center hover:bg-rose-500/10 rounded">×</button>
+                        </div>
                       </div>
                     </div>
 
@@ -1089,7 +1109,7 @@
       <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
         
         <!-- 왼쪽: 접대원 통합 현황판 -->
-        <div class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between" v-show="!searchQuery.trim() || filteredGirls.length > 0">
+        <div class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between">
           <div>
             <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-zinc-200 dark:border-darkBorder mb-2.5">
               <div class="flex items-center gap-2">
@@ -1097,7 +1117,7 @@
                 <span class="text-[10px] bg-customOrange/10 text-customOrange px-2 py-0.5 rounded font-bold">총 {{ filteredGirls.length }}명</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <button v-if="filteredGirls.length > 5 && !searchQuery.trim() && girlFilterOffice === '전체' && girlFilterType === '전체' && girlFilterStyle === '전체'"
+                <button v-if="filteredGirls.length > 5 && !girlListSearch.trim() && girlFilterOffice === '전체' && girlFilterType === '전체' && girlFilterStyle === '전체'"
                         type="button" @click="isGirlsExpanded = !isGirlsExpanded"
                         class="text-xs bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-customOrange font-bold px-2.5 py-1 rounded transition">
                   {{ isGirlsExpanded ? '▲ 접기' : '▼ 펼치기' }}
@@ -1108,6 +1128,10 @@
               </div>
             </div>
 
+            <div class="mb-2.5">
+              <input type="search" :value="girlListSearch" @input="girlListSearch = $event.target.value" placeholder="접대원 이름 검색..." autocomplete="off"
+                     class="w-full px-3 py-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-customOrange">
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-zinc-200/70 dark:border-darkBorder/70">
               <div class="flex flex-wrap items-center gap-1.5">
                 <select v-model="girlFilterOffice" class="px-2 py-1 text-[11px] rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-customOrange font-semibold outline-none focus:border-accent cursor-pointer">
@@ -1139,7 +1163,7 @@
                 </div>
               </div>
 
-              <button v-if="girlFilterOffice !== '전체' || girlFilterType !== '전체' || girlFilterStyle !== '전체'" type="button" @click="resetGirlFilters" class="text-[11px] text-zinc-400 hover:text-rose-400 underline px-1 transition">
+              <button v-if="girlFilterOffice !== '전체' || girlFilterType !== '전체' || girlFilterStyle !== '전체' || girlListSearch.trim()" type="button" @click="resetGirlFilters(); girlListSearch = ''" class="text-[11px] text-zinc-400 hover:text-rose-400 underline px-1 transition">
                 필터 초기화
               </button>
             </div>
@@ -1173,12 +1197,12 @@
               </div>
 
               <div v-if="filteredGirls.length === 0" class="py-6 text-center text-zinc-500 text-xs">
-                {{ (girlFilterOffice !== '전체' || girlFilterType !== '전체' || girlFilterStyle !== '전체' || searchQuery.trim()) ? '조건에 맞는 접대원이 없습니다.' : '등록된 접대원이 없습니다.' }}
+                {{ (girlFilterOffice !== '전체' || girlFilterType !== '전체' || girlFilterStyle !== '전체' || girlListSearch.trim()) ? '조건에 맞는 접대원이 없습니다.' : '등록된 접대원이 없습니다.' }}
               </div>
             </div>
 
             <!-- 하단 접기/펼치기 토글 -->
-            <div v-if="filteredGirls.length > 5 && !searchQuery.trim() && girlFilterOffice === '전체' && girlFilterType === '전체' && girlFilterStyle === '전체'" class="pt-2.5 text-center">
+            <div v-if="filteredGirls.length > 5 && !girlListSearch.trim() && girlFilterOffice === '전체' && girlFilterType === '전체' && girlFilterStyle === '전체'" class="pt-2.5 text-center">
               <button @click="isGirlsExpanded = !isGirlsExpanded" class="text-xs text-customOrange font-bold hover:underline py-1.5 px-4 bg-customOrange/10 rounded-lg transition">
                 {{ isGirlsExpanded ? '▲ 접기 (5명만 보기)' : `▼ 펼치기 (전체 ${filteredGirls.length}명 보기)` }}
               </button>
@@ -1187,7 +1211,7 @@
         </div>
 
         <!-- 오른쪽: 손님 통합 현황판 -->
-        <div class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between" v-show="!searchQuery.trim() || filteredCustomers.length > 0">
+        <div class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between">
           <div>
             <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-zinc-200 dark:border-darkBorder mb-3">
               <div class="flex items-center gap-2">
@@ -1206,6 +1230,10 @@
               </div>
             </div>
 
+            <div class="mb-2.5">
+              <input type="search" :value="customerListSearch" @input="customerListSearch = $event.target.value" placeholder="손님 이름 검색..." autocomplete="off"
+                     class="w-full px-3 py-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
+            </div>
             <div class="space-y-2">
               <div v-for="sc in displayedCustomers" :key="sc.id" class="bg-zinc-50 dark:bg-[#202020] border border-zinc-200 dark:border-darkBorder py-2 px-3 rounded-lg flex items-center justify-between gap-2">
                 
@@ -1222,12 +1250,12 @@
               </div>
 
               <div v-if="filteredCustomers.length === 0" class="py-6 text-center text-zinc-500 text-xs">
-                등록된 손님이 없습니다.
+                {{ customerListSearch.trim() ? '검색 결과가 없습니다.' : '등록된 손님이 없습니다.' }}
               </div>
             </div>
 
             <!-- 하단 접기/펼치기 토글 -->
-            <div v-if="filteredCustomers.length > 5 && !searchQuery.trim()" class="pt-2.5 text-center">
+            <div v-if="filteredCustomers.length > 5 && !customerListSearch.trim()" class="pt-2.5 text-center">
               <button @click="isCustomersExpanded = !isCustomersExpanded" class="text-xs text-accent font-bold hover:underline py-1.5 px-4 bg-accent/10 rounded-lg transition">
                 {{ isCustomersExpanded ? '▲ 접기 (5명만 보기)' : `▼ 펼치기 (전체 ${filteredCustomers.length}명 보기)` }}
               </button>
@@ -2225,6 +2253,8 @@
             return `${dateStr} (${weekdays[date.getDay()]})`;
           };
           const searchQuery = ref('');
+          const girlListSearch = ref('');
+          const customerListSearch = ref('');
 
           // 캘린더도 영업일 기준 날짜(selectedDate)의 연도와 월을 표시
           const initialCalendarDate = selectedDate.value.split('-').map(Number);
@@ -2756,7 +2786,7 @@
 
           const addGirl = (roomObj) => {
             if (!roomObj.girls) roomObj.girls = [];
-            roomObj.girls.push({ name: "", office: "사무실", tc: "", tc2: "", isChomisi: false, externalTc: "", externalHours: 1, motelState: "", personalState: "", antaState: "" });
+            roomObj.girls.push({ name: "", office: "사무실", tc: "1H", tc2: "", isChomisi: false, externalTc: "", externalHours: 1, motelState: "", personalState: "", antaState: "" });
             saveData();
           };
 
@@ -2898,7 +2928,7 @@
           });
 
           const filteredGirls = computed(() => {
-            const q = searchQuery.value.toLowerCase().trim();
+            const q = girlListSearch.value.toLowerCase().trim();
             const officeFilter = girlFilterOffice.value;
             const typeFilter = girlFilterType.value;
             const styleFilter = girlFilterStyle.value;
@@ -2921,20 +2951,14 @@
               const matchOffice = officeFilter === '전체' || (g.office || '사무실') === officeFilter;
               const matchType = typeFilter === '전체' || (g.type || '') === typeFilter;
               const matchStyle = styleFilter === '전체' || (g.style || '') === styleFilter;
-              const matchSearch = !q || (
-                (g.name && g.name.toLowerCase().includes(q)) || 
-                (g.office && g.office.toLowerCase().includes(q)) ||
-                (g.memo && g.memo.toLowerCase().includes(q)) ||
-                (g.type && g.type.toLowerCase().includes(q)) ||
-                (g.style && g.style.toLowerCase().includes(q))
-              );
+              const matchSearch = !q || (g.name && g.name.toLowerCase().includes(q));
               return matchOffice && matchType && matchStyle && matchSearch;
             });
           });
 
           const displayedGirls = computed(() => {
             if (
-              searchQuery.value.trim() ||
+              girlListSearch.value.trim() ||
               isGirlsExpanded.value ||
               girlFilterOffice.value !== '전체' ||
               girlFilterType.value !== '전체' ||
@@ -2946,7 +2970,7 @@
           });
 
           const filteredCustomers = computed(() => {
-            const q = searchQuery.value.toLowerCase().trim();
+            const q = customerListSearch.value.toLowerCase().trim();
             let list = [...masterCustomers.value];
 
             list.sort((a, b) => {
@@ -2956,15 +2980,11 @@
             });
 
             if (!q) return list;
-            return list.filter(c => 
-              (c.name && c.name.toLowerCase().includes(q)) || 
-              (c.memo && c.memo.toLowerCase().includes(q)) ||
-              (c.type && c.type.toLowerCase().includes(q))
-            );
+            return list.filter(c => c.name && c.name.toLowerCase().includes(q));
           });
 
           const displayedCustomers = computed(() => {
-            if (searchQuery.value.trim() || isCustomersExpanded.value) {
+            if (customerListSearch.value.trim() || isCustomersExpanded.value) {
               return filteredCustomers.value;
             }
             return filteredCustomers.value.slice(0, 5);
@@ -3128,7 +3148,7 @@
             roomQuickNavList, jumpToRoom, scrollToTop, scrollToLastRoom, syncStatus, addExtraItem, removeExtraItem, getExtraAmount, getAttendanceLabel, getAttendancePeople,
             previewGirl, openPhotoModal, closePhotoModal, handlePhotoUpload, removeGirlPhoto,
             isHandwrittenModalOpen, isHandwrittenUploading, handwrittenUploadStage, handwrittenUploadProgress, handwrittenUploadError, openHandwrittenModal, openHandwrittenPopup, closeHandwrittenModal, changeHandwrittenDate, handleHandwrittenPhotoUpload, handleHandwrittenDrop, removeHandwrittenPhoto,
-            isGirlsExpanded, isCustomersExpanded, displayedGirls, displayedCustomers,
+            isGirlsExpanded, isCustomersExpanded, displayedGirls, displayedCustomers, girlListSearch, customerListSearch,
             girlFilterOffice, girlFilterType, girlFilterStyle, resetGirlFilters,
             girlModal, openAddGirlModal, openEditGirlModal, closeGirlModal, saveGirlModal, removeStandaloneGirlOriginalIndex,
             customerModal, openAddCustomerModal, openEditCustomerModal, closeCustomerModal, saveCustomerModal, removeStandaloneCustomerOriginalIndex,

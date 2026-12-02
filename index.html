@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+오후 8:51 2026-12-02<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
@@ -671,7 +671,7 @@
       <section class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-3 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div class="flex items-center gap-2 flex-1">
           <span class="text-xs font-bold text-accent whitespace-nowrap">전체 검색:</span>
-          <input type="text" v-model="searchQuery" placeholder="테이블, 손님, 접대원, 메모 검색..." class="w-full p-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
+          <input ref="globalSearchInputRef" type="text" @input="handleGlobalSearchInput($event)" @compositionupdate="handleGlobalSearchInput($event)" @compositionend="handleGlobalSearchInput($event)" placeholder="테이블, 손님, 접대원, 메모 검색..." autocomplete="off" class="w-full p-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
         </div>
 
         <!-- 홈 맨 위 외상만 따로 보기 필터 버튼 -->
@@ -1129,7 +1129,7 @@
             </div>
 
             <div class="mb-2.5">
-              <input type="search" :value="girlListSearch" @input="girlListSearch = $event.target.value" placeholder="접대원 이름 검색..." autocomplete="off"
+              <input ref="girlSearchInputRef" type="text" @input="handleGirlSearchInput($event)" @compositionupdate="handleGirlSearchInput($event)" @compositionend="handleGirlSearchInput($event)" placeholder="접대원 이름 검색..." autocomplete="off"
                      class="w-full px-3 py-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-customOrange">
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-zinc-200/70 dark:border-darkBorder/70">
@@ -1163,7 +1163,7 @@
                 </div>
               </div>
 
-              <button v-if="girlFilterOffice !== '전체' || girlFilterType !== '전체' || girlFilterStyle !== '전체' || girlListSearch.trim()" type="button" @click="resetGirlFilters(); girlListSearch = ''" class="text-[11px] text-zinc-400 hover:text-rose-400 underline px-1 transition">
+              <button v-if="girlFilterOffice !== '전체' || girlFilterType !== '전체' || girlFilterStyle !== '전체' || girlListSearch.trim()" type="button" @click="resetGirlFilters(); girlListSearch = ''; if (girlSearchInputRef) girlSearchInputRef.value = ''" class="text-[11px] text-zinc-400 hover:text-rose-400 underline px-1 transition">
                 필터 초기화
               </button>
             </div>
@@ -1231,7 +1231,7 @@
             </div>
 
             <div class="mb-2.5">
-              <input type="search" :value="customerListSearch" @input="customerListSearch = $event.target.value" placeholder="손님 이름 검색..." autocomplete="off"
+              <input ref="customerSearchInputRef" type="text" @input="handleCustomerSearchInput($event)" @compositionupdate="handleCustomerSearchInput($event)" @compositionend="handleCustomerSearchInput($event)" placeholder="손님 이름 검색..." autocomplete="off"
                      class="w-full px-3 py-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
             </div>
             <div class="space-y-2">
@@ -1419,6 +1419,7 @@
           const resetRoomFilters = () => {
             filterCreditOnly.value = false;
             searchQuery.value = '';
+            if (globalSearchInputRef.value) globalSearchInputRef.value.value = '';
           };
 
           const toggleRoomCredit = (roomObj) => {
@@ -2255,6 +2256,22 @@
           const searchQuery = ref('');
           const girlListSearch = ref('');
           const customerListSearch = ref('');
+          const globalSearchInputRef = ref(null);
+          const girlSearchInputRef = ref(null);
+          const customerSearchInputRef = ref(null);
+
+          // 비제어(uncontrolled) input으로 한글 IME 조합이 끊기지 않고 매 글자/조합 단계마다 즉시 반영
+          const handleGlobalSearchInput = (event) => {
+            searchQuery.value = event.target.value;
+          };
+
+          const handleGirlSearchInput = (event) => {
+            girlListSearch.value = event.target.value;
+          };
+
+          const handleCustomerSearchInput = (event) => {
+            customerListSearch.value = event.target.value;
+          };
 
           // 캘린더도 영업일 기준 날짜(selectedDate)의 연도와 월을 표시
           const initialCalendarDate = selectedDate.value.split('-').map(Number);
@@ -3123,6 +3140,7 @@
             selectedDate.value = dateStr;
             initDateData(dateStr);
             searchQuery.value = '';
+            if (globalSearchInputRef.value) globalSearchInputRef.value.value = '';
             filterCreditOnly.value = false;
           };
 
@@ -3149,6 +3167,8 @@
             previewGirl, openPhotoModal, closePhotoModal, handlePhotoUpload, removeGirlPhoto,
             isHandwrittenModalOpen, isHandwrittenUploading, handwrittenUploadStage, handwrittenUploadProgress, handwrittenUploadError, openHandwrittenModal, openHandwrittenPopup, closeHandwrittenModal, changeHandwrittenDate, handleHandwrittenPhotoUpload, handleHandwrittenDrop, removeHandwrittenPhoto,
             isGirlsExpanded, isCustomersExpanded, displayedGirls, displayedCustomers, girlListSearch, customerListSearch,
+            globalSearchInputRef, girlSearchInputRef, customerSearchInputRef,
+            handleGlobalSearchInput, handleGirlSearchInput, handleCustomerSearchInput,
             girlFilterOffice, girlFilterType, girlFilterStyle, resetGirlFilters,
             girlModal, openAddGirlModal, openEditGirlModal, closeGirlModal, saveGirlModal, removeStandaloneGirlOriginalIndex,
             customerModal, openAddCustomerModal, openEditCustomerModal, closeCustomerModal, saveCustomerModal, removeStandaloneCustomerOriginalIndex,

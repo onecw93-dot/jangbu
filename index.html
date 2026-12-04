@@ -1677,6 +1677,7 @@
                     window.resizeTo(targetW,targetH);
                   }catch(e){}
                 }
+                let lastRenderedImageUrl=null;
                 function render(data){
                   dateEl.textContent=data.date||'';
                   chkHak.checked=Boolean(data.hakmyeong);
@@ -1684,12 +1685,15 @@
                   const ds=data.drinkSummary||{total:0,details:[]};
                   const detText=(ds.details&&ds.details.length)?' ('+ds.details.map(x=>x.type+' '+x.qty+'병').join(' · ')+')':'';
                   drinkSumEl.innerHTML='총 '+(ds.total||0)+'병'+(detText?'<span class="drink-det">'+detText+'</span>':'');
+                  const nextImageUrl=data.imageUrl||'';
+                  if(lastRenderedImageUrl===nextImageUrl&&(view.querySelector('img')||view.querySelector('.empty')))return;
+                  lastRenderedImageUrl=nextImageUrl;
                   view.innerHTML='';
-                  if(data.imageUrl){
+                  if(nextImageUrl){
                     const img=document.createElement('img');
                     img.alt='수기장부 확대 이미지';
                     img.onload=()=>adjustPopupToImage(img);
-                    img.src=data.imageUrl;
+                    img.src=nextImageUrl;
                     view.appendChild(img);
                     if(img.complete&&img.naturalWidth)adjustPopupToImage(img);
                   }else{

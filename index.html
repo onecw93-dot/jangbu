@@ -913,12 +913,21 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span v-if="searchQuery.trim() || filterCreditOnly" class="text-xs bg-accent/20 text-accent font-mono px-2 py-0.5 rounded font-bold">{{ formatDateWithWeekday(roomWrap._date) }}</span>
                 <select v-model="roomWrap._originalRef.no" @change="onRoomTableNoChange(roomWrap._originalRef, roomWrap._date); saveData()" :disabled="roomWrap._originalRef.isCredit || roomWrap._originalRef.isPaid" class="bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-accent font-bold text-sm px-2 py-1 rounded outline-none">
-                  <option value="1T">1T</option>
-                  <option value="2T">2T</option>
-                  <option value="3T">3T</option>
-                  <option value="5T">5T</option>
-                  <option value="6T">6T</option>
-                  <option value="7T">7T</option>
+                  <template v-if="currentVenue === 'noliter'">
+                    <option value="1T">1T</option>
+                    <option value="2T">2T</option>
+                    <option value="3T">3T</option>
+                    <option value="4T">4T</option>
+                    <option value="5T">5T</option>
+                  </template>
+                  <template v-else>
+                    <option value="1T">1T</option>
+                    <option value="2T">2T</option>
+                    <option value="3T">3T</option>
+                    <option value="5T">5T</option>
+                    <option value="6T">6T</option>
+                    <option value="7T">7T</option>
+                  </template>
                 </select>
                 <span class="text-xs text-zinc-400">테이블</span>
                 <span v-if="hasMultipleTeams(roomWrap._originalRef, roomWrap._date)" class="text-[10px] font-bold bg-accent/15 text-accent px-1.5 py-0.5 rounded font-mono">
@@ -1562,7 +1571,8 @@
             }
           };
 
-          const currentVenue = ref('gokugyeu');
+          const savedVenue = localStorage.getItem('bar_current_venue');
+          const currentVenue = ref(savedVenue === 'noliter' ? 'noliter' : 'gokugyeu');
 
           const ALLOWED_ID = '고구려';
           const ALLOWED_PW = '1238';
@@ -2506,6 +2516,7 @@
 
           const switchVenue = (vKey) => {
             currentVenue.value = vKey;
+            localStorage.setItem('bar_current_venue', vKey);
             initDateData(selectedDate.value);
             resetGirlFilters();
             filterCreditOnly.value = false;

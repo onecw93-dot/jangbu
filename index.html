@@ -161,7 +161,7 @@
           <div class="text-center space-y-1 border-b-2 border-zinc-800 pb-3">
             <h2 class="text-xl sm:text-2xl font-black tracking-widest text-zinc-950">계 산 서</h2>
             <div class="flex justify-between items-center text-xs font-semibold text-zinc-600 pt-1 px-1">
-              <span>Room No : <strong class="text-zinc-900 text-sm font-mono">{{ invoiceModal.room._originalRef.no }}</strong></span>
+              <span>Room No : <strong class="text-zinc-900 text-sm font-mono">{{ invoiceModal.room._originalRef.no }}</strong> <span v-if="hasMultipleTeams(invoiceModal.room._originalRef, invoiceModal.room._date)" class="text-xs font-bold text-zinc-700">({{ getRoomTeamLabel(invoiceModal.room._originalRef, invoiceModal.room._date) }})</span></span>
               <span class="text-[11px] text-zinc-500">일자: {{ formatDateWithWeekday(invoiceModal.room._date) }}</span>
             </div>
           </div>
@@ -175,21 +175,36 @@
             </div>
 
             <div class="divide-y divide-zinc-200 min-h-[130px] space-y-1">
-              <div v-for="(drink, drinkIdx) in getDrinkItems(invoiceModal.room._originalRef)" :key="'invoice_drink_'+drinkIdx" class="grid grid-cols-12 gap-1 items-center pt-1">
-                <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
-                  {{ drink.type === '소맥' ? '소맥' : (drink.type === '특수' ? '특수 양주' : '양주 ' + drink.type) }}
-                  <span v-if="Number(drink.serviceQty) > 0" class="text-[10px] text-rose-600 block">(서비스 {{ drink.serviceQty }}병 차감)</span>
+              <template v-for="(drink, drinkIdx) in getDrinkItems(invoiceModal.room._originalRef)" :key="'invoice_drink_'+drinkIdx">
+                <div class="grid grid-cols-12 gap-1 items-center pt-1">
+                  <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
+                    {{ drink.type === '소맥' ? '소맥' : (drink.type === '특수' ? '특수 양주' : '양주 ' + drink.type) }}
+                  </div>
+                  <div class="col-span-3 text-right font-mono text-zinc-600">
+                    {{ (invoiceModal.mode === 'cash' ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink) : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)).toLocaleString() }}
+                  </div>
+                  <div class="col-span-1 text-center font-bold text-zinc-900">
+                    {{ drink.type === '소맥' ? '-' : (getDrinkOriginalDisplayQty(drink) + '병') }}
+                  </div>
+                  <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
+                    {{ getDrinkOriginalTotalPrice(drink, invoiceModal.mode).toLocaleString() }}
+                  </div>
                 </div>
-                <div class="col-span-3 text-right font-mono text-zinc-600">
-                  {{ (invoiceModal.mode === 'cash' ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink) : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)).toLocaleString() }}
+                <div v-if="getDrinkServiceDeductionQty(drink) > 0" class="grid grid-cols-12 gap-1 items-center pt-0.5 text-rose-600">
+                  <div class="col-span-5 text-left pl-2 font-bold text-rose-600 truncate">
+                    서비스 {{ getDrinkServiceDeductionQty(drink) }}병 차감
+                  </div>
+                  <div class="col-span-3 text-right font-mono text-rose-600">
+                    -{{ (invoiceModal.mode === 'cash' ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink) : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)).toLocaleString() }}
+                  </div>
+                  <div class="col-span-1 text-center font-bold text-rose-600">
+                    -{{ getDrinkServiceDeductionQty(drink) }}병
+                  </div>
+                  <div class="col-span-3 text-right font-mono font-bold text-rose-600 pr-1">
+                    -{{ getDrinkServiceDeductionPrice(drink, invoiceModal.mode).toLocaleString() }}
+                  </div>
                 </div>
-                <div class="col-span-1 text-center font-bold text-zinc-900">
-                  {{ drink.type === '소맥' ? '-' : Math.max(0, (Number(drink.qty) || 0) - (Number(drink.serviceQty) || 0)) }}
-                </div>
-                <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
-                  {{ getDrinkItemTotalPrice(drink, invoiceModal.mode).toLocaleString() }}
-                </div>
-              </div>
+              </template>
 
               <template v-for="(grp, gIdx) in groupedServiceFees" :key="'svc_'+gIdx">
                 <div class="grid grid-cols-12 gap-1 items-center pt-1">
@@ -295,6 +310,170 @@
 
         <div class="flex gap-2 pt-1">
           <button @click="closeInvoiceModal" class="w-full py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📋 같은 테이블 통합 계산서 팝업 모달 (일반 계산서와 동일한 영수증 양식) -->
+    <div v-if="consolidatedModal.isOpen" @click.self="closeConsolidatedInvoiceModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+      <div class="bg-white text-zinc-900 border border-zinc-300 p-5 sm:p-7 rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto space-y-4 relative font-sans">
+        
+        <div class="flex justify-between items-center border-b border-zinc-200 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold bg-zinc-100 text-zinc-700 px-2.5 py-1 rounded border border-zinc-200">
+              기준: 
+              <button @click="consolidatedModal.mode = 'cash'" :class="consolidatedModal.mode === 'cash' ? 'text-emerald-600 font-extrabold underline' : 'text-zinc-400'" class="ml-1">현금가</button> / 
+              <button @click="consolidatedModal.mode = 'card'" :class="consolidatedModal.mode === 'card' ? 'text-orange-500 font-extrabold underline' : 'text-zinc-400'">카드가</button>
+            </span>
+          </div>
+          <button @click="closeConsolidatedInvoiceModal" class="text-zinc-400 hover:text-zinc-900 text-xl font-bold px-2">✕</button>
+        </div>
+
+        <div class="bg-zinc-50 border border-zinc-300 p-4 sm:p-5 rounded-xl space-y-4 shadow-inner">
+          
+          <div class="text-center space-y-1 border-b-2 border-zinc-800 pb-3">
+            <h2 class="text-xl sm:text-2xl font-black tracking-widest text-zinc-950">통 합 계 산 서</h2>
+            <div class="flex justify-between items-center text-xs font-semibold text-zinc-600 pt-1 px-1">
+              <span>Room No : <strong class="text-zinc-900 text-sm font-mono">{{ consolidatedModal.tableNo }}</strong></span>
+              <span class="text-[11px] text-zinc-500">일자: {{ formatDateWithWeekday(consolidatedModal.dateStr) }}</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <div class="grid grid-cols-12 gap-1 font-bold text-center border-b border-zinc-300 pb-1.5 text-zinc-700">
+              <div class="col-span-5 text-left pl-1">품 명</div>
+              <div class="col-span-3 text-right">단 가</div>
+              <div class="col-span-1 text-center">수량</div>
+              <div class="col-span-3 text-right pr-1">금 액</div>
+            </div>
+
+            <div class="divide-y divide-zinc-200 min-h-[130px] space-y-1">
+              <template v-for="(drink, drinkIdx) in consolidatedDrinkItems" :key="'con_drink_'+drinkIdx">
+                <div class="grid grid-cols-12 gap-1 items-center pt-1">
+                  <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
+                    {{ drink.type === '소맥' ? '소맥' : (drink.type === '특수' ? '특수 양주' : '양주 ' + drink.type) }}
+                  </div>
+                  <div class="col-span-3 text-right font-mono text-zinc-600">
+                    {{ (consolidatedModal.mode === 'cash' ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink) : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)).toLocaleString() }}
+                  </div>
+                  <div class="col-span-1 text-center font-bold text-zinc-900">
+                    {{ drink.type === '소맥' ? '-' : (getDrinkOriginalDisplayQty(drink) + '병') }}
+                  </div>
+                  <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
+                    {{ getDrinkOriginalTotalPrice(drink, consolidatedModal.mode).toLocaleString() }}
+                  </div>
+                </div>
+                <div v-if="getDrinkServiceDeductionQty(drink) > 0" class="grid grid-cols-12 gap-1 items-center pt-0.5 text-rose-600">
+                  <div class="col-span-5 text-left pl-2 font-bold text-rose-600 truncate">
+                    서비스 {{ getDrinkServiceDeductionQty(drink) }}병 차감
+                  </div>
+                  <div class="col-span-3 text-right font-mono text-rose-600">
+                    -{{ (consolidatedModal.mode === 'cash' ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink) : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)).toLocaleString() }}
+                  </div>
+                  <div class="col-span-1 text-center font-bold text-rose-600">
+                    -{{ getDrinkServiceDeductionQty(drink) }}병
+                  </div>
+                  <div class="col-span-3 text-right font-mono font-bold text-rose-600 pr-1">
+                    -{{ getDrinkServiceDeductionPrice(drink, consolidatedModal.mode).toLocaleString() }}
+                  </div>
+                </div>
+              </template>
+
+              <template v-for="(grp, gIdx) in consolidatedGroupedServiceFees" :key="'con_svc_'+gIdx">
+                <div class="grid grid-cols-12 gap-1 items-center pt-1">
+                  <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
+                    봉사료 ({{ grp.count }}명 {{ grp.timeLabel }})
+                  </div>
+                  <div class="col-span-3 text-right font-mono text-zinc-600">
+                    {{ grp.unitFee.toLocaleString() }}
+                  </div>
+                  <div class="col-span-1 text-center font-bold text-zinc-900">
+                    {{ grp.count }}
+                  </div>
+                  <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
+                    {{ grp.totalFee.toLocaleString() }}
+                  </div>
+                </div>
+              </template>
+
+              <div v-if="consolidatedStoreMotelCount > 0" class="grid grid-cols-12 gap-1 items-center pt-1">
+                <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
+                  모텔비
+                </div>
+                <div class="col-span-3 text-right font-mono text-zinc-600">
+                  50,000
+                </div>
+                <div class="col-span-1 text-center font-bold text-zinc-900">{{ consolidatedStoreMotelCount }}</div>
+                <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
+                  {{ (consolidatedStoreMotelCount * 50000).toLocaleString() }}
+                </div>
+              </div>
+
+              <div v-if="consolidatedStorePersonalCount > 0" class="grid grid-cols-12 gap-1 items-center pt-1">
+                <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
+                  개인비
+                </div>
+                <div class="col-span-3 text-right font-mono text-zinc-600">
+                  {{ (consolidatedModal.mode === 'cash' ? 200000 : 250000).toLocaleString() }}
+                </div>
+                <div class="col-span-1 text-center font-bold text-zinc-900">{{ consolidatedStorePersonalCount }}</div>
+                <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
+                  {{ (consolidatedStorePersonalCount * (consolidatedModal.mode === 'cash' ? 200000 : 250000)).toLocaleString() }}
+                </div>
+              </div>
+
+              <div v-if="consolidatedStoreAntaCount > 0" class="grid grid-cols-12 gap-1 items-center pt-1">
+                <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">안타 (A)</div>
+                <div class="col-span-3 text-right font-mono text-zinc-600">150,000</div>
+                <div class="col-span-1 text-center font-bold text-zinc-900">{{ consolidatedStoreAntaCount }}</div>
+                <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">{{ (consolidatedStoreAntaCount * 150000).toLocaleString() }}</div>
+              </div>
+
+              <div v-if="consolidatedRtCount > 0" class="grid grid-cols-12 gap-1 items-center pt-1">
+                <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900">RT</div>
+                <div class="col-span-3 text-right font-mono text-zinc-600">20,000</div>
+                <div class="col-span-1 text-center font-bold text-zinc-900">{{ consolidatedRtCount }}</div>
+                <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">{{ (consolidatedRtCount * 20000).toLocaleString() }}</div>
+              </div>
+
+              <template v-for="(ex, exIdx) in consolidatedExtras" :key="'con_ex_'+exIdx">
+                <div v-if="getExtraAmount(ex) > 0" class="grid grid-cols-12 gap-1 items-center pt-1">
+                  <div class="col-span-5 text-left pl-1 font-semibold text-zinc-900 truncate">
+                    {{ ex.type || '추가' }}
+                  </div>
+                  <div class="col-span-3 text-right font-mono text-zinc-600">-</div>
+                  <div class="col-span-1 text-center font-bold text-zinc-900">1</div>
+                  <div class="col-span-3 text-right font-mono font-bold text-zinc-950 pr-1">
+                    {{ getExtraAmount(ex).toLocaleString() }}
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <div class="border-t-2 border-zinc-800 pt-2 flex justify-between items-center px-1">
+            <span class="font-extrabold text-sm text-zinc-900">합 계 ({{ consolidatedModal.mode === 'cash' ? '현금가' : '카드가' }})</span>
+            <span class="text-lg font-black font-mono text-rose-600">
+              ₩{{ consolidatedGrandTotal.toLocaleString() }}
+            </span>
+          </div>
+
+          <div class="border-t border-zinc-300 pt-3 space-y-2 text-center text-[11px] text-zinc-600">
+            <div class="font-bold text-sm tracking-widest text-zinc-900">
+              {{ currentVenue === 'gokugyeu' ? '고구려 풀 노래주점' : '놀이터' }}
+            </div>
+            <div class="space-y-0.5 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
+              <div>농협 3020 6903 78581 <span class="font-bold text-zinc-900">황재동</span></div>
+              <div>토스뱅크 1000 3073 4410 <span class="font-bold text-zinc-900">황재동</span></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button @click="closeConsolidatedInvoiceModal" class="w-full py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
             닫기
           </button>
         </div>
@@ -730,10 +909,10 @@
                :class="roomWrap._originalRef.isCredit ? 'border-rose-500/80 ring-1 ring-rose-500/40' : (roomWrap._originalRef.isPaid ? 'border-emerald-500/60' : 'border-zinc-200 dark:border-darkBorder')"
                class="bg-white dark:bg-darkCard border rounded-xl p-4 shadow-sm space-y-3 relative transition">
             
-            <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-zinc-200 dark:border-darkBorder">
-              <div class="flex items-center gap-2">
+            <div class="flex flex-wrap justify-between items-center gap-1.5 pb-2 border-b border-zinc-200 dark:border-darkBorder">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span v-if="searchQuery.trim() || filterCreditOnly" class="text-xs bg-accent/20 text-accent font-mono px-2 py-0.5 rounded font-bold">{{ formatDateWithWeekday(roomWrap._date) }}</span>
-                <select v-model="roomWrap._originalRef.no" @change="saveData" :disabled="roomWrap._originalRef.isCredit || roomWrap._originalRef.isPaid" class="bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-accent font-bold text-sm px-2 py-1 rounded outline-none">
+                <select v-model="roomWrap._originalRef.no" @change="onRoomTableNoChange(roomWrap._originalRef, roomWrap._date); saveData()" :disabled="roomWrap._originalRef.isCredit || roomWrap._originalRef.isPaid" class="bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-accent font-bold text-sm px-2 py-1 rounded outline-none">
                   <option value="1T">1T</option>
                   <option value="2T">2T</option>
                   <option value="3T">3T</option>
@@ -742,9 +921,12 @@
                   <option value="7T">7T</option>
                 </select>
                 <span class="text-xs text-zinc-400">테이블</span>
+                <span v-if="hasMultipleTeams(roomWrap._originalRef, roomWrap._date)" class="text-[10px] font-bold bg-accent/15 text-accent px-1.5 py-0.5 rounded font-mono">
+                  {{ getRoomTeamLabel(roomWrap._originalRef, roomWrap._date) }}
+                </span>
 
                 <!-- 외상 / 결제완료 체크 버튼 -->
-                <div class="flex items-center gap-1 ml-1">
+                <div class="flex items-center gap-1 ml-0.5">
                   <button type="button" @click="toggleRoomCredit(roomWrap._originalRef)"
                           :class="roomWrap._originalRef.isCredit ? 'bg-rose-600 text-white font-extrabold shadow-sm' : 'bg-zinc-100 dark:bg-[#1a1a1a] text-zinc-400 border border-zinc-300 dark:border-darkBorder hover:text-rose-400'"
                           class="px-2 py-0.5 rounded text-[11px] transition">
@@ -755,6 +937,9 @@
                           class="px-2 py-0.5 rounded text-[11px] transition">
                     {{ roomWrap._originalRef.isPaid ? '✅ 결제완료' : '결제완료' }}
                   </button>
+                  <button v-if="isMainTeamRoom(roomWrap._originalRef, roomWrap._date)" type="button" @click="addTeamToRoom(roomWrap._originalRef, roomWrap._date)" class="px-1.5 py-0.5 rounded text-[10px] bg-accent/20 hover:bg-accent/30 text-accent font-bold transition border border-accent/40 whitespace-nowrap">
+                    + 팀추가
+                  </button>
                   <span v-if="roomWrap._originalRef.isPaid && getPaidRoomPaymentSummary(roomWrap._originalRef)"
                         class="text-[10px] sm:text-[11px] font-bold font-mono text-emerald-500 whitespace-nowrap">
                     {{ getPaidRoomPaymentSummary(roomWrap._originalRef) }}
@@ -762,7 +947,7 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 flex-wrap justify-end">
+              <div class="flex items-center gap-1.5 flex-wrap justify-end ml-auto">
                 <span class="text-[10px] text-zinc-400" :title="'출근자: ' + (getAttendanceLabel(roomWrap._date) || '없음')">
                   출근:
                   <template v-if="getAttendancePeople(roomWrap._date).length">
@@ -773,8 +958,11 @@
                   </template>
                   <strong v-else class="text-zinc-500">없음</strong>
                 </span>
-                <button @click="openInvoiceModal(roomWrap)" class="text-xs bg-customOrange hover:bg-orange-600 text-zinc-950 font-bold px-2.5 py-1 rounded transition shadow-sm">
+                <button type="button" @click="openInvoiceModal(roomWrap)" class="text-xs bg-customOrange hover:bg-orange-600 text-zinc-950 font-bold px-2 py-1 rounded transition shadow-sm whitespace-nowrap">
                   🧾 계산서 보기
+                </button>
+                <button v-if="hasMultipleTeams(roomWrap._originalRef, roomWrap._date)" type="button" @click="openConsolidatedInvoiceModal(roomWrap)" class="text-xs bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-bold px-2 py-1 rounded transition border border-zinc-300 dark:border-darkBorder whitespace-nowrap">
+                  📋 통합 계산서
                 </button>
                 <button @click="deleteRoom(roomWrap)" :disabled="roomWrap._originalRef.isCredit || roomWrap._originalRef.isPaid" class="text-xs text-rose-500 hover:text-rose-400 font-bold p-1 disabled:opacity-30 disabled:cursor-not-allowed" title="외상 또는 결제완료 상태에서는 먼저 상태를 해제해야 삭제할 수 있습니다.">삭제</button>
               </div>
@@ -1032,9 +1220,13 @@
                 <h3 class="text-xs font-bold text-accent tracking-wider">🏢 당일 사무실별 TC · 개인비 합산 현황 ({{ formatDateWithWeekday(selectedDate) }})</h3>
                 <span class="text-[10px] bg-accent/10 text-accent px-2 py-0.5 rounded font-bold">총 {{ officeDailySummaryList.length }}곳</span>
               </div>
-              <span class="text-[11px] font-mono font-bold text-customOrange">
-                합계: ₩{{ officeDailyGrandTotal.toLocaleString() }}
-              </span>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold">
+                <span class="text-customOrange">TC 합계: {{ officeDailyGrandTotal.toLocaleString() }}원</span>
+                <span class="text-zinc-500">|</span>
+                <span class="text-accent">RT 합계: {{ todayRtTotal.toLocaleString() }}원</span>
+                <span class="text-zinc-500">|</span>
+                <span class="text-zinc-200">술 합계: {{ todayLiquorTotal.toLocaleString() }}원</span>
+              </div>
             </div>
 
             <div v-if="officeDailySummaryList.length > 0" class="space-y-2 text-xs">
@@ -2547,6 +2739,38 @@
             return 0;
           };
 
+          const getDrinkOriginalDisplayQty = (drink) => {
+            if (!drink || !drink.type) return 0;
+            if (drink.type === '소맥') return '-';
+            return Math.max(0, Number(drink.qty) || 0);
+          };
+
+          const getDrinkOriginalTotalPrice = (drink, mode) => {
+            if (!drink || !drink.type) return 0;
+            if (drink.type === '소맥') return getSomaekPrice(drink);
+            const unitPrice = mode === 'cash'
+              ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)
+              : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink);
+            const qty = Math.max(0, Number(drink.qty) || 0);
+            return unitPrice * qty;
+          };
+
+          const getDrinkServiceDeductionQty = (drink) => {
+            if (!drink || !drink.type || drink.type === '소맥') return 0;
+            const qty = Math.max(0, Number(drink.qty) || 0);
+            const svc = Math.max(0, Number(drink.serviceQty) || 0);
+            return Math.min(qty, svc);
+          };
+
+          const getDrinkServiceDeductionPrice = (drink, mode) => {
+            const svcQty = getDrinkServiceDeductionQty(drink);
+            if (svcQty <= 0) return 0;
+            const unitPrice = mode === 'cash'
+              ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)
+              : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink);
+            return unitPrice * svcQty;
+          };
+
           const getDrinkItemTotalPrice = (drink, mode) => {
             if (!drink || !drink.type) return 0;
             if (drink.type === '소맥') return getSomaekPrice(drink);
@@ -2769,6 +2993,16 @@
             return officeDailySummaryList.value.reduce((acc, cur) => acc + cur.totalAmount, 0);
           });
 
+          const todayRtTotal = computed(() => {
+            const rooms = currentDayData.value.rooms || [];
+            return rooms.reduce((sum, r) => sum + (r.rtChecked ? 20000 : 0), 0);
+          });
+
+          const todayLiquorTotal = computed(() => {
+            const rooms = currentDayData.value.rooms || [];
+            return rooms.reduce((sum, r) => sum + getDrinkTotalPrice(r, 'cash'), 0);
+          });
+
           const todayMotelStoreCount = computed(() => {
             let count = 0;
             currentDayData.value.rooms.forEach(r => {
@@ -2888,13 +3122,231 @@
             }
           };
 
+          const ensureRoomTeamGroupId = (roomObj) => {
+            if (!roomObj) return '';
+            if (!roomObj.teamGroupId) {
+              roomObj.teamGroupId = 'tg_' + (roomObj._id || (Date.now() + '_' + Math.random().toString(36).substring(2, 7)));
+            }
+            return roomObj.teamGroupId;
+          };
+
+          const getGroupRooms = (roomObj, dateStr = null) => {
+            if (!roomObj) return [];
+            const dKey = dateStr || selectedDate.value;
+            const dayObj = db.value[dKey];
+            const rooms = (dayObj && Array.isArray(dayObj.rooms)) ? dayObj.rooms : (currentDayData.value.rooms || []);
+            if (!roomObj.teamGroupId) {
+              return rooms.filter(r => r === roomObj);
+            }
+            return rooms.filter(r => r.teamGroupId === roomObj.teamGroupId);
+          };
+
+          const isMainTeamRoom = (roomObj, dateStr = null) => {
+            if (!roomObj) return true;
+            if (roomObj.isSubTeam) return false;
+            const groupRooms = getGroupRooms(roomObj, dateStr);
+            if (groupRooms.length <= 1) return true;
+            return groupRooms[0] === roomObj;
+          };
+
+          const hasMultipleTeams = (roomObj, dateStr = null) => {
+            if (!roomObj) return false;
+            return getGroupRooms(roomObj, dateStr).length > 1;
+          };
+
+          const getRoomTeamLabel = (roomObj, dateStr = null) => {
+            if (!roomObj) return '1팀';
+            const groupRooms = getGroupRooms(roomObj, dateStr);
+            const pos = groupRooms.indexOf(roomObj);
+            if (pos >= 0) {
+              return `${pos + 1}팀`;
+            }
+            if (roomObj.teamNo && Number(roomObj.teamNo) > 0) {
+              return `${Number(roomObj.teamNo)}팀`;
+            }
+            return '1팀';
+          };
+
+          const onRoomTableNoChange = (roomObj, dateStr = null) => {
+            if (!roomObj || !roomObj.teamGroupId) return;
+            const groupRooms = getGroupRooms(roomObj, dateStr);
+            groupRooms.forEach(r => {
+              r.no = roomObj.no;
+            });
+          };
+
           const addRoomCard = () => {
+            const uniqueId = Date.now() + Math.random();
             currentDayData.value.rooms.push({
-              _id: Date.now() + Math.random(),
-              no: "1T", customer: "", rtChecked: true, isCredit: false, isPaid: false, extras: [], drinkType: "12년", drinkQty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, drinkItems: [{ type: "12년", qty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, somaekPrice: 0 }], price: 0, payMethod: "현금", price2: 0, payMethod2: "카드", note: "", girls: []
+              _id: uniqueId,
+              teamGroupId: 'tg_' + uniqueId + '_' + Math.random().toString(36).substring(2, 6),
+              no: "1T", teamNo: 1, customer: "", rtChecked: true, isCredit: false, isPaid: false, extras: [], drinkType: "12년", drinkQty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, drinkItems: [{ type: "12년", qty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, somaekPrice: 0 }], price: 0, payMethod: "현금", price2: 0, payMethod2: "카드", note: "", girls: []
             });
             saveData();
           };
+
+          const addTeamToRoom = (baseRoomObj, dateStr = null) => {
+            const targetDate = dateStr || selectedDate.value;
+            initDateData(targetDate);
+            const targetRooms = db.value[targetDate].rooms || [];
+            const tableNo = (baseRoomObj && baseRoomObj.no) || '1T';
+            const groupId = ensureRoomTeamGroupId(baseRoomObj);
+            const groupRooms = targetRooms.filter(r => r.teamGroupId === groupId);
+            groupRooms.forEach((r, idx) => {
+              if (!r.teamNo) r.teamNo = idx + 1;
+            });
+            const maxTeamNo = groupRooms.reduce((max, r, idx) => Math.max(max, Number(r.teamNo) || (idx + 1)), groupRooms.length);
+            const nextTeamNo = maxTeamNo + 1;
+            const newId = Date.now() + Math.random();
+            targetRooms.push({
+              _id: newId,
+              teamGroupId: groupId,
+              isSubTeam: true,
+              no: tableNo,
+              teamNo: nextTeamNo,
+              customer: "",
+              rtChecked: true,
+              isCredit: false,
+              isPaid: false,
+              extras: [],
+              drinkType: "12년",
+              drinkQty: 1,
+              serviceQty: 0,
+              specialPrice: 0,
+              specialCustomPrice: 0,
+              drinkItems: [{ type: "12년", qty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, somaekPrice: 0 }],
+              price: 0,
+              payMethod: "현금",
+              price2: 0,
+              payMethod2: "카드",
+              note: "",
+              girls: []
+            });
+            db.value[targetDate].rooms = targetRooms;
+            saveData();
+          };
+
+          const consolidatedModal = ref({
+            isOpen: false,
+            tableNo: '1T',
+            teamGroupId: '',
+            targetRoomRef: null,
+            dateStr: todayStr,
+            mode: 'cash'
+          });
+
+          const openConsolidatedInvoiceModal = (roomWrap) => {
+            const r = roomWrap && roomWrap._originalRef ? roomWrap._originalRef : roomWrap;
+            consolidatedModal.value = {
+              isOpen: true,
+              tableNo: (r && r.no) || '1T',
+              teamGroupId: (r && r.teamGroupId) || '',
+              targetRoomRef: r,
+              dateStr: (roomWrap && roomWrap._date) || selectedDate.value,
+              mode: 'cash'
+            };
+          };
+
+          const closeConsolidatedInvoiceModal = () => {
+            consolidatedModal.value.isOpen = false;
+          };
+
+          const consolidatedMatchingRooms = computed(() => {
+            if (!consolidatedModal.value.isOpen) return [];
+            const dKey = consolidatedModal.value.dateStr || selectedDate.value;
+            const dayObj = db.value[dKey];
+            const rooms = (dayObj && Array.isArray(dayObj.rooms)) ? dayObj.rooms : [];
+            const targetGroupId = consolidatedModal.value.teamGroupId;
+            if (targetGroupId) {
+              return rooms.filter(r => r.teamGroupId === targetGroupId);
+            }
+            return rooms.filter(r => r === consolidatedModal.value.targetRoomRef);
+          });
+
+          const consolidatedDrinkItems = computed(() => {
+            const list = [];
+            consolidatedMatchingRooms.value.forEach(r => {
+              getDrinkItems(r).forEach(d => {
+                if (d && d.type) list.push(d);
+              });
+            });
+            return list;
+          });
+
+          const consolidatedGroupedServiceFees = computed(() => {
+            const map = new Map();
+            consolidatedMatchingRooms.value.forEach(r => {
+              const girls = r.girls || [];
+              girls.forEach(g => {
+                const fee = calculateGirlFee(g);
+                if (fee <= 0) return;
+
+                let parts = [];
+                if (g.tc) parts.push(g.tc);
+                if (g.tc2) parts.push(g.tc2);
+                if (getExternalHours(g) > 0) parts.push(`외부${getExternalHours(g)}H`);
+                const timeLabel = parts.join('');
+                const key = `${timeLabel}_${fee}`;
+
+                if (!map.has(key)) {
+                  map.set(key, {
+                    timeLabel,
+                    unitFee: fee,
+                    count: 0,
+                    totalFee: 0
+                  });
+                }
+                const item = map.get(key);
+                item.count += 1;
+                item.totalFee += fee;
+              });
+            });
+            return Array.from(map.values());
+          });
+
+          const consolidatedStoreMotelCount = computed(() => {
+            let count = 0;
+            consolidatedMatchingRooms.value.forEach(r => {
+              (r.girls || []).forEach(g => { if (g.motelState === 'store') count++; });
+            });
+            return count;
+          });
+
+          const consolidatedStorePersonalCount = computed(() => {
+            let count = 0;
+            consolidatedMatchingRooms.value.forEach(r => {
+              (r.girls || []).forEach(g => { if (g.personalState === 'store') count++; });
+            });
+            return count;
+          });
+
+          const consolidatedStoreAntaCount = computed(() => {
+            let count = 0;
+            consolidatedMatchingRooms.value.forEach(r => {
+              (r.girls || []).forEach(g => { if (g.antaState === 'store') count++; });
+            });
+            return count;
+          });
+
+          const consolidatedRtCount = computed(() => {
+            return consolidatedMatchingRooms.value.filter(r => r.rtChecked).length;
+          });
+
+          const consolidatedExtras = computed(() => {
+            const list = [];
+            consolidatedMatchingRooms.value.forEach(r => {
+              (r.extras || []).forEach(ex => {
+                if (getExtraAmount(ex) > 0) list.push(ex);
+              });
+            });
+            return list;
+          });
+
+          const consolidatedGrandTotal = computed(() => {
+            return consolidatedMatchingRooms.value.reduce((sum, r) => {
+              return sum + (consolidatedModal.value.mode === 'cash' ? calculateRoomTotalCash(r) : calculateRoomTotalCard(r));
+            }, 0);
+          });
 
           const deleteRoom = (roomWrap) => {
             if (confirm('이 방의 기록을 삭제하시겠습니까?')) {
@@ -3018,13 +3470,19 @@
               girlAutocompleteCloseTimer = null;
             }
             const targetGirl = girlAutocomplete.value.targetGirl;
+            const inputEl = girlAutocomplete.value.inputEl;
             if (targetGirl && masterItem) {
-              targetGirl.name = masterItem.name.trim();
+              const cleanName = (masterItem.name || '').trim();
+              targetGirl.name = cleanName;
               targetGirl.office = masterItem.office || '사무실';
+              if (inputEl) {
+                inputEl.value = cleanName;
+              }
               saveData();
             }
             girlAutocomplete.value.isOpen = false;
             girlAutocomplete.value.targetGirl = null;
+            girlAutocomplete.value.inputEl = null;
           };
 
           // 이름 입력란에서 Tab을 누르면 같은 테이블의 다음 접대원 이름 입력란으로 이동한다.
@@ -3436,7 +3894,9 @@
             cycleGirlMotel, cycleGirlPersonal, cycleGirlAnta, getMotelLabel, getMotelBtnClass, getMotelTitle, getPersonalLabel, getPersonalBtnClass, getPersonalTitle, getAntaLabel, getAntaBtnClass, getAntaTitle,
             todayMotelStoreCount, todayMotelCustomerCount, todayPersonalStoreCount, todayPersonalCustomerCount, todayAntaStoreCount, todayAntaCustomerCount,
             filterCreditOnly, resetRoomFilters, toggleRoomCredit, toggleRoomPaid, totalCreditRoomCount,
-            officeDailySummaryList, officeDailyGrandTotal,
+            officeDailySummaryList, officeDailyGrandTotal, todayRtTotal, todayLiquorTotal,
+            getDrinkOriginalDisplayQty, getDrinkOriginalTotalPrice, getDrinkServiceDeductionQty, getDrinkServiceDeductionPrice,
+            isMainTeamRoom, hasMultipleTeams, getRoomTeamLabel, onRoomTableNoChange, addTeamToRoom, consolidatedModal, openConsolidatedInvoiceModal, closeConsolidatedInvoiceModal, consolidatedDrinkItems, consolidatedGroupedServiceFees, consolidatedStoreMotelCount, consolidatedStorePersonalCount, consolidatedStoreAntaCount, consolidatedRtCount, consolidatedExtras, consolidatedGrandTotal,
             handleGirlRowScroll, girlAutocomplete, girlAutocompleteSuggestions, openGirlAutocomplete, scheduleCloseGirlAutocomplete, handleTableGirlNameInput, selectGirlAutocomplete, handleGirlNameKeydown, focusNextGirlName
           };
         }

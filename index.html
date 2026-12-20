@@ -1451,9 +1451,12 @@
               </div>
             </div>
 
-            <div class="mb-2.5">
+            <div class="mb-2.5 flex items-center gap-2">
               <input ref="customerSearchInputRef" type="text" @input="handleCustomerSearchInput($event)" @compositionupdate="handleCustomerSearchInput($event)" @compositionend="handleCustomerSearchInput($event)" placeholder="손님 이름 검색..." autocomplete="off"
-                     class="w-full px-3 py-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
+                     class="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
+              <button v-if="customerListSearch.trim()" type="button" @click="customerListSearch = ''; if (customerSearchInputRef) customerSearchInputRef.value = ''" class="shrink-0 text-[11px] text-zinc-400 hover:text-rose-400 underline px-1 transition whitespace-nowrap">
+                필터 초기화
+              </button>
             </div>
             <div class="space-y-2">
               <div v-for="sc in displayedCustomers" :key="sc.id" class="bg-zinc-50 dark:bg-[#202020] border border-zinc-200 dark:border-darkBorder py-2 px-3 rounded-lg flex items-center justify-between gap-2">
@@ -1832,20 +1835,73 @@
             popup.document.open();
             popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>수기장부</title><style>
               *{box-sizing:border-box}body{margin:0;background:#171717;color:#f4f4f5;font-family:Arial,'Malgun Gothic',sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-              header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#262626;border-bottom:1px solid #444;position:sticky;top:0;overflow-x:auto;flex-shrink:0}
-              .left{display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:0}.title{font-weight:800;color:#00ff66;white-space:nowrap;font-size:14px}.date{font-size:18px;font-weight:800;white-space:nowrap}
+              header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#262626;border-bottom:1px solid #444;position:sticky;top:0;overflow-x:auto;flex-shrink:0;z-index:10}
+              .left{display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:0}.right{display:flex;align-items:center;gap:6px;flex-shrink:0}.title{font-weight:800;color:#00ff66;white-space:nowrap;font-size:14px}.date{font-size:18px;font-weight:800;white-space:nowrap}
               .att-label{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;cursor:pointer;user-select:none;white-space:nowrap}
               .att-hak{color:#c084fc;accent-color:#9333ea}.att-kyung{color:#fb923c;accent-color:#f97316}
               .att-label input{width:14px;height:14px;margin:0;cursor:pointer}
               .drink-sum{font-size:13px;font-weight:800;white-space:nowrap;color:#f4f4f5}
               .drink-det{font-size:11px;font-weight:400;color:#a1a1aa}
+              .zoom-controls{display:inline-flex;align-items:center;gap:4px;margin-right:4px}
+              button.zoom-btn{border:0;border-radius:8px;background:#3f3f46;color:white;font-size:13px;font-weight:700;height:34px;min-width:34px;padding:0 8px;cursor:pointer;flex-shrink:0;white-space:nowrap}button.zoom-btn:hover{background:#52525b}
+              button.zoom-reset{min-width:54px;color:#00ff66}
               button.nav-btn{border:0;border-radius:8px;background:#3f3f46;color:white;font-size:20px;font-weight:bold;width:34px;height:34px;cursor:pointer;flex-shrink:0}button.nav-btn:hover{background:#52525b}
               button.close-btn{border:0;border-radius:8px;background:#3f3f46;color:white;font-size:16px;font-weight:bold;width:34px;height:34px;cursor:pointer;flex-shrink:0}button.close-btn:hover{background:#52525b}
-              main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto}img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}.empty{color:#a1a1aa;font-weight:700;font-size:17px}
-              @media(max-width:600px){header{padding:8px 10px;gap:6px}.date{font-size:15px}.title{font-size:12px}.left{gap:6px}.att-label,.drink-sum{font-size:12px}main{padding:5px}}
-              </style></head><body><header id="hdr"><div class="left"><span class="title">📒 수기장부</span><button class="nav-btn" id="prev" title="하루 전">‹</button><span class="date" id="date"></span><button class="nav-btn" id="next" title="하루 다음">›</button><label class="att-label att-hak"><input type="checkbox" id="chk-hak">학명</label><label class="att-label att-kyung"><input type="checkbox" id="chk-kyung">경민</label><span class="drink-sum" id="drink-sum"></span></div><button class="close-btn" id="close" title="닫기">✕</button></header><main id="view"></main>
+              main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;overflow:hidden;position:relative;user-select:none;touch-action:none}
+              main.can-pan{cursor:grab}main.is-panning{cursor:grabbing}
+              img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:center center;will-change:transform;-webkit-user-drag:none;user-select:none}
+              .empty{color:#a1a1aa;font-weight:700;font-size:17px}
+              @media(max-width:600px){header{padding:8px 10px;gap:6px}.date{font-size:15px}.title{font-size:12px}.left{gap:6px}.att-label,.drink-sum{font-size:12px}main{padding:5px}button.zoom-btn{height:30px;min-width:30px;font-size:12px;padding:0 6px}button.zoom-reset{min-width:46px}}
+              </style></head><body><header id="hdr"><div class="left"><span class="title">📒 수기장부</span><button class="nav-btn" id="prev" title="하루 전">‹</button><span class="date" id="date"></span><button class="nav-btn" id="next" title="하루 다음">›</button><label class="att-label att-hak"><input type="checkbox" id="chk-hak">학명</label><label class="att-label att-kyung"><input type="checkbox" id="chk-kyung">경민</label><span class="drink-sum" id="drink-sum"></span></div><div class="right"><div class="zoom-controls"><button class="zoom-btn" id="zoom-out" title="축소">−</button><button class="zoom-btn zoom-reset" id="zoom-reset" title="기본 크기 (100%)">100%</button><button class="zoom-btn" id="zoom-in" title="확대">+</button></div><button class="close-btn" id="close" title="닫기">✕</button></div></header><main id="view"></main>
               <script>
                 const view=document.getElementById('view'), hdr=document.getElementById('hdr'), dateEl=document.getElementById('date'), chkHak=document.getElementById('chk-hak'), chkKyung=document.getElementById('chk-kyung'), drinkSumEl=document.getElementById('drink-sum');
+                const zoomOutBtn=document.getElementById('zoom-out'), zoomResetBtn=document.getElementById('zoom-reset'), zoomInBtn=document.getElementById('zoom-in');
+                const MIN_ZOOM=0.5, MAX_ZOOM=4.0, ZOOM_STEP=0.25;
+                let zoom=1, panX=0, panY=0, isPanning=false, startX=0, startY=0, startPanX=0, startPanY=0;
+                function applyTransform(){
+                  const img=view.querySelector('img');
+                  if(!img){view.classList.remove('can-pan','is-panning');zoomResetBtn.textContent='100%';return;}
+                  if(zoom<=1){panX=0;panY=0;view.classList.remove('can-pan','is-panning');}
+                  else{view.classList.add('can-pan');}
+                  img.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+                  zoomResetBtn.textContent=Math.round(zoom*100)+'%';
+                }
+                function setZoom(nextZoom){
+                  zoom=Math.min(MAX_ZOOM,Math.max(MIN_ZOOM,Math.round(nextZoom*100)/100));
+                  if(zoom<=1){panX=0;panY=0;}
+                  applyTransform();
+                }
+                function resetZoom(){zoom=1;panX=0;panY=0;applyTransform();}
+                zoomOutBtn.onclick=()=>setZoom(zoom-ZOOM_STEP);
+                zoomInBtn.onclick=()=>setZoom(zoom+ZOOM_STEP);
+                zoomResetBtn.onclick=resetZoom;
+                view.addEventListener('wheel',e=>{
+                  if(!view.querySelector('img'))return;
+                  e.preventDefault();
+                  const delta=e.deltaY<0?ZOOM_STEP:-ZOOM_STEP;
+                  setZoom(zoom+delta);
+                },{passive:false});
+                view.addEventListener('mousedown',e=>{
+                  if(e.button!==0||zoom<=1||!view.querySelector('img'))return;
+                  e.preventDefault();
+                  isPanning=true;
+                  startX=e.clientX;
+                  startY=e.clientY;
+                  startPanX=panX;
+                  startPanY=panY;
+                  view.classList.add('is-panning');
+                });
+                window.addEventListener('mousemove',e=>{
+                  if(!isPanning)return;
+                  panX=startPanX+(e.clientX-startX);
+                  panY=startPanY+(e.clientY-startY);
+                  applyTransform();
+                });
+                window.addEventListener('mouseup',()=>{
+                  if(!isPanning)return;
+                  isPanning=false;
+                  view.classList.remove('is-panning');
+                });
                 function adjustPopupToImage(img){
                   try{
                     const natW=img.naturalWidth||0, natH=img.naturalHeight||0;
@@ -1861,7 +1917,7 @@
                     const scale=Math.min(1,maxImgW/natW,maxImgH/natH);
                     const dispW=Math.round(natW*scale);
                     const dispH=Math.round(natH*scale);
-                    const minHeaderW=560;
+                    const minHeaderW=720;
                     const targetOuterW=Math.min(availW,Math.max(minHeaderW,dispW+padW+chromeW));
                     const targetOuterH=Math.min(availH,Math.max(320,dispH+hdrH+chromeH));
                     window.resizeTo(targetOuterW,targetOuterH);
@@ -1874,7 +1930,7 @@
                   try{
                     const availW=Math.max(480,(window.screen&&window.screen.availWidth?window.screen.availWidth:1280)-48);
                     const availH=Math.max(400,(window.screen&&window.screen.availHeight?window.screen.availHeight:900)-48);
-                    const targetW=Math.min(availW,620);
+                    const targetW=Math.min(availW,720);
                     const targetH=Math.min(availH,360);
                     window.resizeTo(targetW,targetH);
                   }catch(e){}
@@ -1891,13 +1947,14 @@
                   if(lastRenderedImageUrl===nextImageUrl&&(view.querySelector('img')||view.querySelector('.empty')))return;
                   lastRenderedImageUrl=nextImageUrl;
                   view.innerHTML='';
+                  resetZoom();
                   if(nextImageUrl){
                     const img=document.createElement('img');
                     img.alt='수기장부 확대 이미지';
-                    img.onload=()=>adjustPopupToImage(img);
+                    img.onload=()=>{adjustPopupToImage(img);applyTransform();};
                     img.src=nextImageUrl;
                     view.appendChild(img);
-                    if(img.complete&&img.naturalWidth)adjustPopupToImage(img);
+                    if(img.complete&&img.naturalWidth){adjustPopupToImage(img);applyTransform();}
                   }else{
                     const empty=document.createElement('div');
                     empty.className='empty';
@@ -3209,7 +3266,12 @@
             const maxTeamNo = groupRooms.reduce((max, r, idx) => Math.max(max, Number(r.teamNo) || (idx + 1)), groupRooms.length);
             const nextTeamNo = maxTeamNo + 1;
             const newId = Date.now() + Math.random();
-            targetRooms.push({
+            let lastGroupIdx = -1;
+            targetRooms.forEach((r, idx) => {
+              if (r.teamGroupId === groupId) lastGroupIdx = idx;
+            });
+            const insertIdx = lastGroupIdx >= 0 ? lastGroupIdx + 1 : targetRooms.length;
+            const newTeamRoom = {
               _id: newId,
               teamGroupId: groupId,
               isSubTeam: true,
@@ -3232,7 +3294,8 @@
               payMethod2: "카드",
               note: "",
               girls: []
-            });
+            };
+            targetRooms.splice(insertIdx, 0, newTeamRoom);
             db.value[targetDate].rooms = targetRooms;
             saveData();
           };

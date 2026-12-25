@@ -298,11 +298,12 @@
 
           <div class="border-t border-zinc-300 pt-3 space-y-2 text-center text-[11px] text-zinc-600">
             <div class="font-bold text-sm tracking-widest text-zinc-900">
-              {{ currentVenue === 'gokugyeu' ? '고구려 풀 노래주점' : '놀이터' }}
+              {{ getCurrentInvoiceProfile().title }}
             </div>
             <div class="space-y-0.5 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
-              <div>농협 3020 6903 78581 <span class="font-bold text-zinc-900">황재동</span></div>
-              <div>토스뱅크 1000 3073 4410 <span class="font-bold text-zinc-900">황재동</span></div>
+              <div v-for="(acc, aIdx) in getCurrentInvoiceProfile().accounts" :key="'inv_acc_'+aIdx">
+                {{ acc.bank }} {{ acc.number }} <span class="font-bold text-zinc-900">{{ acc.holder }}</span>
+              </div>
             </div>
           </div>
 
@@ -462,11 +463,12 @@
 
           <div class="border-t border-zinc-300 pt-3 space-y-2 text-center text-[11px] text-zinc-600">
             <div class="font-bold text-sm tracking-widest text-zinc-900">
-              {{ currentVenue === 'gokugyeu' ? '고구려 풀 노래주점' : '놀이터' }}
+              {{ getCurrentInvoiceProfile().title }}
             </div>
             <div class="space-y-0.5 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
-              <div>농협 3020 6903 78581 <span class="font-bold text-zinc-900">황재동</span></div>
-              <div>토스뱅크 1000 3073 4410 <span class="font-bold text-zinc-900">황재동</span></div>
+              <div v-for="(acc, aIdx) in getCurrentInvoiceProfile().accounts" :key="'con_acc_'+aIdx">
+                {{ acc.bank }} {{ acc.number }} <span class="font-bold text-zinc-900">{{ acc.holder }}</span>
+              </div>
             </div>
           </div>
 
@@ -511,7 +513,7 @@
       </div>
     </div>
 
-    <!-- 수기장부 이미지 확대 모달: 먼저 메인 화면 안에서 열고, 버튼을 눌렀을 때만 별도 창으로 이동 -->
+    <!-- 수기장부 이미지 확대 모달 -->
     <div v-if="isHandwrittenModalOpen" @click.self="closeHandwrittenModal" class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
       <div class="w-full max-w-6xl max-h-[96vh] bg-white dark:bg-[#171717] border border-zinc-300 dark:border-zinc-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
         <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-zinc-100 dark:bg-[#242424] border-b border-zinc-200 dark:border-zinc-700 overflow-x-auto">
@@ -694,9 +696,8 @@
         </div>
       </header>
 
-      <!-- 📱 모바일 & PC 겸용 방 번호 퀵 내비게이터 바 (위/아래 스크롤 화살표 포함) -->
+      <!-- 📱 모바일 & PC 겸용 방 번호 퀵 내비게이터 바 -->
       <aside class="fixed left-1 sm:left-3 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-1 bg-white/85 dark:bg-darkCard/85 backdrop-blur-md border border-zinc-300 dark:border-darkBorder p-1 sm:p-1.5 rounded-xl shadow-xl max-h-[75vh] overflow-y-auto">
-        <!-- 맨 위로 이동 화살표 버튼 -->
         <button @click="scrollToTop" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-zinc-200 dark:bg-[#222] hover:bg-accent hover:text-zinc-950 text-zinc-600 dark:text-zinc-300 font-bold text-xs flex items-center justify-center transition shadow-sm shrink-0 border border-zinc-300 dark:border-darkBorder" title="화면 맨 위로 이동">
           ▲
         </button>
@@ -714,16 +715,13 @@
         </button>
         <div v-if="roomQuickNavList.length === 0" class="text-[8px] sm:text-[9px] text-zinc-500 text-center py-1.5 px-0.5">없음</div>
 
-        <!-- 맨 마지막 방 테이블로 이동 화살표 버튼 -->
         <button @click="scrollToLastRoom" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-zinc-200 dark:bg-[#222] hover:bg-customOrange hover:text-zinc-950 text-zinc-600 dark:text-zinc-300 font-bold text-xs flex items-center justify-center transition shadow-sm shrink-0 border border-zinc-300 dark:border-darkBorder mt-0.5" title="맨 마지막 방 테이블로 이동">
           ▼
         </button>
       </aside>
 
-      <!-- 상단 영역 3단 구성: 월별 캘린더(5칸) & 술 총 수량 요약 카드(4칸) & 수기장부 이미지 업로드(3칸) -->
+      <!-- 상단 영역 3단 구성 -->
       <section class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-        
-        <!-- 월별 캘린더 (가로 폭 적당히 축소: 5칸) -->
         <div class="md:col-span-5 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-3 sm:p-4 rounded-xl shadow-sm space-y-2 flex flex-col justify-between">
           <div class="flex justify-between items-center pb-2 border-b border-zinc-200 dark:border-darkBorder">
             <div class="flex items-center gap-1.5">
@@ -780,7 +778,6 @@
           </div>
         </div>
 
-        <!-- 술 수량 통계 카드 -->
         <div class="md:col-span-4 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-3 sm:p-4 rounded-xl shadow-sm flex flex-col justify-center">
           <div class="grid grid-cols-2 gap-x-3 gap-y-3">
             <div class="flex flex-col border-b border-zinc-200 dark:border-darkBorder pb-2">
@@ -810,14 +807,12 @@
           </div>
         </div>
 
-        <!-- 수기장부 이미지 업로드 카드 (카드 전체 클릭 및 드래그 앤 드롭 업로드 지원: 3칸) -->
         <div class="md:col-span-3 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-3.5 sm:p-4 rounded-xl shadow-sm flex flex-col justify-between space-y-2.5">
           <div class="flex justify-between items-center border-b border-zinc-200 dark:border-darkBorder pb-2">
             <span class="text-xs font-bold text-zinc-200 tracking-wider">📒 수기장부 이미지</span>
             <span class="text-[10px] font-mono text-zinc-400">{{ formatDateWithWeekday(selectedDate) }}</span>
           </div>
 
-          <!-- 업로드된 수기장부 사진이 있을 때 -->
           <div v-if="currentDayData.handwrittenPhotoUrl" class="flex-1 flex flex-col justify-between gap-2">
             <div @click="!isHandwrittenUploading && openHandwrittenModal()" class="relative w-full h-36 sm:h-40 rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-[#161616]" :class="isHandwrittenUploading ? 'opacity-70' : 'cursor-pointer group'">
               <img :src="currentDayData.handwrittenPhotoUrl" alt="수기장부 이미지" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
@@ -836,7 +831,6 @@
             </div>
           </div>
 
-          <!-- 업로드된 수기장부 사진이 없을 때 -->
           <label v-else
                  @dragover.prevent @dragleave.prevent
                  @drop.prevent="handleHandwrittenDrop($event)"
@@ -863,7 +857,6 @@
             <button v-if="handwrittenUploadError" type="button" @click="handwrittenUploadError = ''" class="text-[10px] text-zinc-400 underline">닫기</button>
           </div>
         </div>
-
       </section>
 
       <!-- 전체 검색 및 외상 전용 필터 바 -->
@@ -873,7 +866,6 @@
           <input ref="globalSearchInputRef" type="text" @input="handleGlobalSearchInput($event)" @compositionupdate="handleGlobalSearchInput($event)" @compositionend="handleGlobalSearchInput($event)" placeholder="테이블, 손님, 접대원, 메모 검색..." autocomplete="off" class="w-full p-2 text-xs rounded-lg bg-zinc-100 dark:bg-[#1a1a1a] border border-zinc-300 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
         </div>
 
-        <!-- 홈 맨 위 외상만 따로 보기 필터 버튼 -->
         <div class="flex items-center gap-1.5 shrink-0 justify-end">
           <button type="button" @click="filterCreditOnly = !filterCreditOnly"
                   :class="filterCreditOnly ? 'bg-rose-600 text-white font-extrabold ring-2 ring-rose-400 shadow-md' : 'bg-zinc-100 dark:bg-[#1a1a1a] text-rose-400 border border-rose-500/40 hover:bg-rose-500/10 font-bold'"
@@ -934,7 +926,6 @@
                   {{ getRoomTeamLabel(roomWrap._originalRef, roomWrap._date) }}
                 </span>
 
-                <!-- 외상 / 결제완료 체크 버튼 -->
                 <div class="flex items-center gap-1 ml-0.5">
                   <button type="button" @click="toggleRoomCredit(roomWrap._originalRef)"
                           :class="roomWrap._originalRef.isCredit ? 'bg-rose-600 text-white font-extrabold shadow-sm' : 'bg-zinc-100 dark:bg-[#1a1a1a] text-zinc-400 border border-zinc-300 dark:border-darkBorder hover:text-rose-400'"
@@ -980,14 +971,12 @@
             <fieldset :disabled="roomWrap._originalRef.isCredit || roomWrap._originalRef.isPaid" class="border-0 p-0 m-0 min-w-0 disabled:opacity-75">
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
               
-              <!-- 왼쪽 컬럼: 손님 -> RT -> 술/수량(위) -> 추가항목(아래) 배치 -->
               <div class="sm:col-span-4 space-y-1.5 min-w-0">
                 <div>
                   <label class="block text-[10px] text-zinc-400 mb-0.5">손님</label>
                   <input type="text" v-model="roomWrap._originalRef.customer" @input="saveData" placeholder="손님 이름 / 특징" class="w-full min-w-0 p-1.5 rounded bg-zinc-50 dark:bg-[#1a1a1a] border border-zinc-200 dark:border-darkBorder text-zinc-100 outline-none focus:border-accent">
                 </div>
 
-                <!-- RT (+2만) 단독 배치 -->
                 <div class="flex items-center bg-zinc-50 dark:bg-[#1a1a1a] p-1.5 rounded border border-zinc-200 dark:border-darkBorder">
                   <label class="flex items-center gap-1.5 cursor-pointer select-none">
                     <input type="checkbox" v-model="roomWrap._originalRef.rtChecked" @change="saveData" class="w-3.5 h-3.5 accent-accent cursor-pointer">
@@ -995,7 +984,6 @@
                   </label>
                 </div>
 
-                <!-- 술 종류별 복수 입력 -->
                 <div class="rounded border border-zinc-200 dark:border-darkBorder bg-zinc-50 dark:bg-[#1a1a1a] p-1.5 min-w-0">
                   <div class="flex justify-between items-center mb-1.5">
                     <label class="block text-[10px] text-zinc-400">술 종류 / 금액 / 수량</label>
@@ -1034,7 +1022,6 @@
                     </div>
                   </div>
                 </div>
-                <!-- 동적 추가 항목 영역 (아래쪽 배치) -->
                 <div class="flex flex-col gap-1.5 bg-zinc-50 dark:bg-[#1a1a1a] p-1.5 rounded border border-zinc-200 dark:border-darkBorder min-w-0">
                   <div class="flex justify-between items-center mb-1">
                     <span class="text-[10px] font-bold text-customOrange">추가 항목 (담배/음식/현금/팁)</span>
@@ -1070,7 +1057,6 @@
                 </div>
               </div>
 
-              <!-- 오른쪽 컬럼: 방 내 접대원 관리 영역 (M, P 독립 토글 버튼) -->
               <div class="sm:col-span-8 space-y-1.5 bg-zinc-50/50 dark:bg-[#202020] p-2.5 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-between min-w-0">
                 <div>
                   <div class="flex justify-between items-center gap-2 mb-1.5">
@@ -1087,17 +1073,14 @@
                         <label class="flex items-center justify-center gap-0.5 text-[10px] text-customOrange font-bold shrink-0 w-7 cursor-pointer" title="초 체크 시 사무실 지급 TC 시간당 4만원">
                           <input type="checkbox" v-model="g.isChomisi" @change="saveData" class="w-3 h-3 accent-customOrange">초
                         </label>
-                        <!-- M 버튼 -->
                         <button type="button" @click="cycleGirlMotel(g)" :class="getMotelBtnClass(g.motelState)" class="px-1.5 py-1 text-[11px] font-extrabold rounded shrink-0 transition" :title="getMotelTitle(g.motelState)">
                           {{ getMotelLabel(g.motelState) }}
                         </button>
 
-                        <!-- P 버튼 -->
                         <button type="button" @click="cycleGirlPersonal(g)" :class="getPersonalBtnClass(g.personalState)" class="px-1.5 py-1 text-[11px] font-extrabold rounded shrink-0 transition" :title="getPersonalTitle(g.personalState)">
                           {{ getPersonalLabel(g.personalState) }}
                         </button>
 
-                        <!-- A 버튼: 안타 15만원 / M·P와 동일한 가게·손님 계산 순환 -->
                         <button type="button" @click="cycleGirlAnta(g)" :class="getAntaBtnClass(g.antaState)" class="px-1.5 py-1 text-[11px] font-extrabold rounded shrink-0 transition" :title="getAntaTitle(g.antaState)">
                           {{ getAntaLabel(g.antaState) }}
                         </button>
@@ -1218,10 +1201,8 @@
         </div>
       </section>
 
-      <!-- 🏢 왼쪽: 당일 사무실별 TC·개인비 합산 현황 / 오른쪽: 모텔(M)·접대원 개인비(P) 결제 주체별 정산 현황 -->
+      <!-- 당일 사무실별 TC·개인비 합산 현황 / 모텔(M)·접대원 개인비(P) 결제 주체별 정산 현황 -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        
-        <!-- 왼쪽 (6칸): 당일 사무실별 TC · 가게 계산 개인비(P○) 합산 정산 현황 -->
         <div class="lg:col-span-6 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between">
           <div class="space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-200 dark:border-darkBorder pb-2">
@@ -1271,7 +1252,6 @@
           </div>
         </div>
 
-        <!-- 오른쪽 (6칸): 모텔(M) · 접대원 개인비(P) 결제 주체별 정산 현황 -->
         <div class="lg:col-span-6 bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm flex flex-col justify-between space-y-3">
           <div class="flex items-center justify-between border-b border-zinc-200 dark:border-darkBorder pb-2">
             <span class="text-xs text-zinc-200 font-bold tracking-wider">[ 모텔(M) · 접대원 개인비(P) 결제 주체별 정산 현황 ]</span>
@@ -1279,7 +1259,6 @@
           </div>
           
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs flex-1 items-stretch">
-            <!-- 모텔비 (M) 카드 -->
             <div class="bg-zinc-50 dark:bg-[#1a1a1a] p-3 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-center space-y-2">
               <div class="font-bold text-rose-400 text-xs flex items-center justify-between">
                 <span>🏨 모텔비 (M) 현황</span>
@@ -1294,7 +1273,6 @@
               </div>
             </div>
 
-            <!-- 개인비 (P) 카드 -->
             <div class="bg-zinc-50 dark:bg-[#1a1a1a] p-3 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-center space-y-2">
               <div class="font-bold text-blue-400 text-xs flex items-center justify-between">
                 <span>💎 개인비 (P) 현황</span>
@@ -1309,7 +1287,6 @@
               </div>
             </div>
 
-            <!-- 안타 (A) 현황 -->
             <div class="bg-zinc-50 dark:bg-[#1a1a1a] p-3 rounded-lg border border-zinc-200 dark:border-darkBorder flex flex-col justify-center space-y-2">
               <div class="font-bold text-amber-400 text-xs"><span>안타 (A) 현황 · 15만원</span></div>
               <div class="flex justify-between items-center text-zinc-200 bg-amber-500/15 border border-amber-500/40 px-2 py-1 rounded">
@@ -1323,13 +1300,10 @@
             </div>
           </div>
         </div>
-
       </section>
 
       <!-- 접대원 & 손님 통합 목록 현황판 -->
       <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        
-        <!-- 왼쪽: 접대원 통합 현황판 -->
         <div class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between">
           <div>
             <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-zinc-200 dark:border-darkBorder mb-2.5">
@@ -1391,7 +1365,6 @@
 
             <div class="space-y-2">
               <div v-for="sg in displayedGirls" :key="sg.id" class="bg-zinc-50 dark:bg-[#202020] border border-zinc-200 dark:border-darkBorder py-2 px-3 rounded-lg flex items-center justify-between gap-2">
-                
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                   <div class="shrink-0 relative flex items-center">
                     <button v-if="sg.photoUrl" @click="openPhotoModal(sg)" type="button" class="w-7 h-7 rounded-full overflow-hidden border border-customOrange/70 hover:ring-2 hover:ring-accent transition block" title="클릭 시 크게 보기">
@@ -1422,7 +1395,6 @@
               </div>
             </div>
 
-            <!-- 하단 접기/펼치기 토글 -->
             <div v-if="filteredGirls.length > 5 && !girlListSearch.trim() && girlFilterOffice === '전체' && girlFilterType === '전체' && girlFilterStyle === '전체'" class="pt-2.5 text-center">
               <button @click="isGirlsExpanded = !isGirlsExpanded" class="text-xs text-customOrange font-bold hover:underline py-1.5 px-4 bg-customOrange/10 rounded-lg transition">
                 {{ isGirlsExpanded ? '▲ 접기 (5명만 보기)' : `▼ 펼치기 (전체 ${filteredGirls.length}명 보기)` }}
@@ -1431,7 +1403,6 @@
           </div>
         </div>
 
-        <!-- 오른쪽: 손님 통합 현황판 -->
         <div class="bg-white dark:bg-darkCard border border-zinc-200 dark:border-darkBorder p-4 sm:p-5 rounded-xl shadow-sm space-y-3 flex flex-col justify-between">
           <div>
             <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-zinc-200 dark:border-darkBorder mb-3">
@@ -1460,7 +1431,6 @@
             </div>
             <div class="space-y-2">
               <div v-for="sc in displayedCustomers" :key="sc.id" class="bg-zinc-50 dark:bg-[#202020] border border-zinc-200 dark:border-darkBorder py-2 px-3 rounded-lg flex items-center justify-between gap-2">
-                
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                   <span class="font-bold text-xs text-zinc-100 min-w-[50px] truncate">{{ sc.name }}</span>
                   <span v-if="sc.type" class="text-[10px] font-bold text-accent bg-accent/10 px-1.5 py-0.5 rounded shrink-0">{{ sc.type }}</span>
@@ -1478,7 +1448,6 @@
               </div>
             </div>
 
-            <!-- 하단 접기/펼치기 토글 -->
             <div v-if="filteredCustomers.length > 5 && !customerListSearch.trim()" class="pt-2.5 text-center">
               <button @click="isCustomersExpanded = !isCustomersExpanded" class="text-xs text-accent font-bold hover:underline py-1.5 px-4 bg-accent/10 rounded-lg transition">
                 {{ isCustomersExpanded ? '▲ 접기 (5명만 보기)' : `▼ 펼치기 (전체 ${filteredCustomers.length}명 보기)` }}
@@ -1486,7 +1455,6 @@
             </div>
           </div>
         </div>
-
       </section>
 
       <!-- 일일 매출/매입 수기 정산표 -->
@@ -1576,6 +1544,25 @@
 
           const savedVenue = localStorage.getItem('bar_current_venue');
           const currentVenue = ref(savedVenue === 'noliter' ? 'noliter' : 'gokugyeu');
+
+          const invoiceProfiles = {
+            gokugyeu: {
+              title: '고구려 풀 노래주점',
+              accounts: [
+                { bank: '농협', number: '3020 6903 78581', holder: '황재동' },
+                { bank: '토스뱅크', number: '1000 3073 4410', holder: '황재동' }
+              ]
+            },
+            noliter: {
+              title: '놀이터 룸 가요주점',
+              accounts: [
+                { bank: '농협', number: '352 5571 0924 03', holder: '강경민' },
+                { bank: '기업', number: '565 042252 01 019', holder: '강경민' }
+              ]
+            }
+          };
+
+          const getCurrentInvoiceProfile = () => invoiceProfiles[currentVenue.value] || invoiceProfiles.gokugyeu;
 
           const ALLOWED_ID = '고구려';
           const ALLOWED_PW = '1238';
@@ -1679,7 +1666,6 @@
 
           const previewGirl = ref(null);
 
-          // 수기장부 전용 이미지 표준화: 원본을 JPG로 위장하지 않고 검증된 JPEG만 반환
           const normalizeHandwrittenImage = async (file, onStage) => {
             const fail = (message) => { const error = new Error(message); error.handwrittenImageError = true; throw error; };
             if (!file || !file.size) fail('선택한 파일이 비어 있거나 올바른 파일이 아닙니다.');
@@ -1783,15 +1769,12 @@
             }
           };
 
-          // 수기장부 이미지 업로드 및 진행 상태
           const isHandwrittenModalOpen = ref(false);
           let handwrittenPopupWindow = null;
           const isHandwrittenUploading = ref(false);
           const handwrittenUploadStage = ref('');
           const handwrittenUploadProgress = ref(0);
           const handwrittenUploadError = ref('');
-
-          const escapePopupHtml = (value) => String(value ?? '').replace(/[&<>\"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
 
           const getHandwrittenPopupPayload = () => {
             const att = (currentDayData.value && currentDayData.value.attendance) || {};
@@ -1815,7 +1798,6 @@
             isHandwrittenModalOpen.value = true;
           };
 
-          // 확대 모달의 버튼을 눌렀을 때만 별도 브라우저 팝업을 엽니다.
           const openHandwrittenPopup = () => {
             if (isHandwrittenUploading.value) return;
             const payload = getHandwrittenPopupPayload();
@@ -1831,7 +1813,7 @@
               return;
             }
             handwrittenPopupWindow = popup;
-            const initialJson = JSON.stringify(payload).replace(/</g, '\u003c');
+            const initialJson = JSON.stringify(payload).replace(/</g, '\\u003c');
             popup.document.open();
             popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>수기장부</title><style>
               *{box-sizing:border-box}body{margin:0;background:#171717;color:#f4f4f5;font-family:Arial,'Malgun Gothic',sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
@@ -1974,7 +1956,6 @@
               <\/script></body></html>`);
             popup.document.close();
             popup.focus();
-            // 팝업이 정상적으로 생성된 뒤 메인 화면의 확대 모달만 닫습니다.
             isHandwrittenModalOpen.value = false;
           };
 
@@ -1997,7 +1978,6 @@
             }
           };
 
-          // 수기장부 확대 화면 및 팝업 날짜 이동: 하루 단위로 이동하며 이미지가 없는 날짜도 표시
           const changeHandwrittenDate = (offset) => {
             const [year, month, day] = selectedDate.value.split('-').map(Number);
             const target = new Date(year, month - 1, day);
@@ -2122,7 +2102,7 @@
               if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
             } catch (error) {
               if (uploadedPath) {
-                // 장부 저장 실패 시 새로 올린 파일은 남겨 두되 기존 장부 URL은 복원
+                // 기존 장부 URL 복원
               }
               currentDayData.value.handwrittenPhotoUrl = previousUrl;
               const message = error && error.message ? error.message : '알 수 없는 오류가 발생했습니다.';
@@ -2407,7 +2387,6 @@
             }
           };
 
-          // 접대원 프로필 사진 업로드 로직
           const handlePhotoUpload = async (event, girlObj) => {
             const rawFile = event.target.files[0];
             if (!rawFile) return;
@@ -2595,7 +2574,6 @@
 
           const getCustomDateStr = (targetDate = new Date()) => {
             const hour = targetDate.getHours();
-            // 오전 9시 이전까지는 전날 영업일로 처리
             if (hour < 9) {
               targetDate.setDate(targetDate.getDate() - 1);
             }
@@ -2606,10 +2584,8 @@
           };
 
           const todayStr = getCustomDateStr();
-
           const selectedDate = ref(todayStr);
 
-          // 화면에 표시되는 날짜에 요일을 함께 표기
           const formatDateWithWeekday = (dateStr) => {
             if (!dateStr) return '';
             const parts = String(dateStr).split('-').map(Number);
@@ -2625,7 +2601,6 @@
           const girlSearchInputRef = ref(null);
           const customerSearchInputRef = ref(null);
 
-          // 비제어(uncontrolled) input으로 한글 IME 조합이 끊기지 않고 매 글자/조합 단계마다 즉시 반영
           const handleGlobalSearchInput = (event) => {
             searchQuery.value = event.target.value;
           };
@@ -2638,7 +2613,6 @@
             customerListSearch.value = event.target.value;
           };
 
-          // 캘린더도 영업일 기준 날짜(selectedDate)의 연도와 월을 표시
           const initialCalendarDate = selectedDate.value.split('-').map(Number);
           const calendarYear = ref(initialCalendarDate[0]);
           const calendarMonth = ref(initialCalendarDate[1] - 1);
@@ -2702,7 +2676,6 @@
             return Math.max(0, Number(g.externalTc) || 0);
           };
 
-          // 손님 결제 TC: 일반/초미시 모두 시간당 5만원, 외부 TC도 별도 추가
           const calculateGirlFee = (g) => {
             let total = 0;
             const parseValue = (val) => {
@@ -2718,7 +2691,6 @@
             return total;
           };
 
-          // 사무실 지급 TC: 초미시 체크 시 일반 H 시간만 시간당 4만원으로 계산
           const calculateGirlOfficeFee = (g) => {
             let total = 0;
             const parseOfficeValue = (val) => {
@@ -2898,62 +2870,34 @@
           };
 
           const cycleGirlMotel = (g) => {
-            if (!g.motelState) {
-              g.motelState = 'store';
-            } else if (g.motelState === 'store') {
-              g.motelState = 'customer';
-            } else {
-              g.motelState = '';
-            }
+            if (!g.motelState) g.motelState = 'store';
+            else if (g.motelState === 'store') g.motelState = 'customer';
+            else g.motelState = '';
             saveData();
           };
 
           const cycleGirlPersonal = (g) => {
-            if (!g.personalState) {
-              g.personalState = 'store';
-            } else if (g.personalState === 'store') {
-              g.personalState = 'customer';
-            } else {
-              g.personalState = '';
-            }
+            if (!g.personalState) g.personalState = 'store';
+            else if (g.personalState === 'store') g.personalState = 'customer';
+            else g.personalState = '';
             saveData();
           };
 
-          const getMotelLabel = (state) => {
-            if (state === 'store') return 'M○';
-            if (state === 'customer') return 'M×';
-            return 'M';
-          };
+          const getMotelLabel = (state) => state === 'store' ? 'M○' : (state === 'customer' ? 'M×' : 'M');
+          const getMotelBtnClass = (state) => state === 'store'
+            ? 'bg-rose-500 text-white shadow-sm'
+            : (state === 'customer' ? 'bg-rose-950 text-rose-300 border border-rose-500 ring-1 ring-rose-400/50' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 hover:text-zinc-200');
+          const getMotelTitle = (state) => state === 'store'
+            ? '모텔비: 가게 계산 (매출 포함)'
+            : (state === 'customer' ? '모텔비: 손님 직접 계산 (강조 표시)' : '모텔비 선택 안함 (클릭 시 가게 계산)');
 
-          const getMotelBtnClass = (state) => {
-            if (state === 'store') return 'bg-rose-500 text-white shadow-sm';
-            if (state === 'customer') return 'bg-rose-950 text-rose-300 border border-rose-500 ring-1 ring-rose-400/50';
-            return 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 hover:text-zinc-200';
-          };
-
-          const getMotelTitle = (state) => {
-            if (state === 'store') return '모텔비: 가게 계산 (매출 포함)';
-            if (state === 'customer') return '모텔비: 손님 직접 계산 (강조 표시)';
-            return '모텔비 선택 안함 (클릭 시 가게 계산)';
-          };
-
-          const getPersonalLabel = (state) => {
-            if (state === 'store') return 'P○';
-            if (state === 'customer') return 'P×';
-            return 'P';
-          };
-
-          const getPersonalBtnClass = (state) => {
-            if (state === 'store') return 'bg-blue-600 text-white font-black shadow-sm';
-            if (state === 'customer') return 'bg-blue-950 text-blue-300 border border-blue-500 ring-1 ring-blue-400/50';
-            return 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 hover:text-blue-300';
-          };
-
-          const getPersonalTitle = (state) => {
-            if (state === 'store') return '개인비: 가게 계산 (매출 포함)';
-            if (state === 'customer') return '개인비: 손님 직접 계산 (강조 표시)';
-            return '개인비 선택 안함 (클릭 시 가게 계산)';
-          };
+          const getPersonalLabel = (state) => state === 'store' ? 'P○' : (state === 'customer' ? 'P×' : 'P');
+          const getPersonalBtnClass = (state) => state === 'store'
+            ? 'bg-blue-600 text-white font-black shadow-sm'
+            : (state === 'customer' ? 'bg-blue-950 text-blue-300 border border-blue-500 ring-1 ring-blue-400/50' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 hover:text-blue-300');
+          const getPersonalTitle = (state) => state === 'store'
+            ? '개인비: 가게 계산 (매출 포함)'
+            : (state === 'customer' ? '개인비: 손님 직접 계산 (강조 표시)' : '개인비 선택 안함 (클릭 시 가게 계산)');
 
           const cycleGirlAnta = (g) => {
             if (!g.antaState) g.antaState = 'store';
@@ -2973,29 +2917,20 @@
           const getCommonExtraFee = (r, mode = 'cash') => {
             let extra = 0;
             if (r.rtChecked) extra += 20000;
-            
             const motelUnit = 50000;
             const personalUnit = mode === 'cash' ? 200000 : 250000;
 
             if (r.girls && Array.isArray(r.girls)) {
               r.girls.forEach(g => {
                 extra += calculateGirlFee(g);
-                if (g.motelState === 'store') {
-                  extra += motelUnit;
-                }
-                if (g.personalState === 'store') {
-                  extra += personalUnit;
-                }
-                if (g.antaState === 'store') {
-                  extra += 150000;
-                }
+                if (g.motelState === 'store') extra += motelUnit;
+                if (g.personalState === 'store') extra += personalUnit;
+                if (g.antaState === 'store') extra += 150000;
               });
             }
 
             if (r.extras && Array.isArray(r.extras)) {
-              r.extras.forEach(ex => {
-                extra += getExtraAmount(ex);
-              });
+              r.extras.forEach(ex => { extra += getExtraAmount(ex); });
             } else if (r.extraType && Number(r.extraAmount) > 0) {
               extra += Number(r.extraAmount);
             }
@@ -3003,7 +2938,6 @@
           };
 
           const calculateRoomTotalCash = (r) => getDrinkTotalPrice(r, 'cash') + getCommonExtraFee(r, 'cash');
-
           const calculateRoomTotalCard = (r) => getDrinkTotalPrice(r, 'card') + getCommonExtraFee(r, 'card');
 
           const officeDailySummaryList = computed(() => {
@@ -3057,74 +2991,35 @@
               .sort((a, b) => a.office.localeCompare(b.office, 'ko'));
           });
 
-          const officeDailyGrandTotal = computed(() => {
-            return officeDailySummaryList.value.reduce((acc, cur) => acc + cur.totalAmount, 0);
-          });
-
-          const todayRtTotal = computed(() => {
-            const rooms = currentDayData.value.rooms || [];
-            return rooms.reduce((sum, r) => sum + (r.rtChecked ? 20000 : 0), 0);
-          });
-
-          const todayLiquorTotal = computed(() => {
-            const rooms = currentDayData.value.rooms || [];
-            return rooms.reduce((sum, r) => sum + getDrinkTotalPrice(r, 'cash'), 0);
-          });
+          const officeDailyGrandTotal = computed(() => officeDailySummaryList.value.reduce((acc, cur) => acc + cur.totalAmount, 0));
+          const todayRtTotal = computed(() => (currentDayData.value.rooms || []).reduce((sum, r) => sum + (r.rtChecked ? 20000 : 0), 0));
+          const todayLiquorTotal = computed(() => (currentDayData.value.rooms || []).reduce((sum, r) => sum + getDrinkTotalPrice(r, 'cash'), 0));
 
           const todayMotelStoreCount = computed(() => {
             let count = 0;
-            currentDayData.value.rooms.forEach(r => {
-              if (r.girls && Array.isArray(r.girls)) {
-                r.girls.forEach(g => {
-                  if (g.motelState === 'store') count++;
-                });
-              }
-            });
+            currentDayData.value.rooms.forEach(r => (r.girls || []).forEach(g => { if (g.motelState === 'store') count++; }));
             return count;
           });
-
           const todayMotelCustomerCount = computed(() => {
             let count = 0;
-            currentDayData.value.rooms.forEach(r => {
-              if (r.girls && Array.isArray(r.girls)) {
-                r.girls.forEach(g => {
-                  if (g.motelState === 'customer') count++;
-                });
-              }
-            });
+            currentDayData.value.rooms.forEach(r => (r.girls || []).forEach(g => { if (g.motelState === 'customer') count++; }));
             return count;
           });
-
           const todayPersonalStoreCount = computed(() => {
             let count = 0;
-            currentDayData.value.rooms.forEach(r => {
-              if (r.girls && Array.isArray(r.girls)) {
-                r.girls.forEach(g => {
-                  if (g.personalState === 'store') count++;
-                });
-              }
-            });
+            currentDayData.value.rooms.forEach(r => (r.girls || []).forEach(g => { if (g.personalState === 'store') count++; }));
             return count;
           });
-
           const todayPersonalCustomerCount = computed(() => {
             let count = 0;
-            currentDayData.value.rooms.forEach(r => {
-              if (r.girls && Array.isArray(r.girls)) {
-                r.girls.forEach(g => {
-                  if (g.personalState === 'customer') count++;
-                });
-              }
-            });
+            currentDayData.value.rooms.forEach(r => (r.girls || []).forEach(g => { if (g.personalState === 'customer') count++; }));
             return count;
           });
-
           const todayAntaStoreCount = computed(() => {
             let count = 0;
             currentDayData.value.rooms.forEach(r => (r.girls || []).forEach(g => { if (g.antaState === 'store') count++; }));
             return count;
           });
-
           const todayAntaCustomerCount = computed(() => {
             let count = 0;
             currentDayData.value.rooms.forEach(r => (r.girls || []).forEach(g => { if (g.antaState === 'customer') count++; }));
@@ -3135,11 +3030,7 @@
             let count = 0;
             Object.keys(db.value).forEach(dateKey => {
               const dayObj = db.value[dateKey];
-              if (dayObj && dayObj.rooms) {
-                dayObj.rooms.forEach(r => {
-                  if (r.isCredit) count++;
-                });
-              }
+              if (dayObj && dayObj.rooms) dayObj.rooms.forEach(r => { if (r.isCredit) count++; });
             });
             return count;
           });
@@ -3148,20 +3039,14 @@
             if (amount <= 0) return '0원';
             const man = Math.floor(amount / 10000);
             const remainder = amount % 10000;
-            if (remainder > 0) {
-              return `${man.toLocaleString()}만 ${(remainder / 1000).toFixed(0)}천`;
-            }
-            return `${man}만`;
+            return remainder > 0 ? `${man.toLocaleString()}만 ${(remainder / 1000).toFixed(0)}천` : `${man}만`;
           };
 
           const formatKoreanWonFull = (amount) => {
             if (amount <= 0) return '0원';
             const man = Math.floor(amount / 10000);
             const remainder = amount % 10000;
-            if (remainder > 0) {
-              return `${man.toLocaleString()}만 ${remainder.toLocaleString()}원`;
-            }
-            return `${man.toLocaleString()}만원`;
+            return remainder > 0 ? `${man.toLocaleString()}만 ${remainder.toLocaleString()}원` : `${man.toLocaleString()}만원`;
           };
 
           const resizeTextarea = (event) => {
@@ -3173,20 +3058,14 @@
           const removeStandaloneGirlOriginalIndex = (item) => {
             if (confirm(`"${item.name || '이름 없음'}" 접대원을 삭제하시겠습니까?`)) {
               const idx = masterGirls.value.indexOf(item);
-              if (idx > -1) {
-                masterGirls.value.splice(idx, 1);
-                saveData();
-              }
+              if (idx > -1) { masterGirls.value.splice(idx, 1); saveData(); }
             }
           };
 
           const removeStandaloneCustomerOriginalIndex = (item) => {
             if (confirm(`"${item.name || '이름 없음'}" 손님을 삭제하시겠습니까?`)) {
               const idx = masterCustomers.value.indexOf(item);
-              if (idx > -1) {
-                masterCustomers.value.splice(idx, 1);
-                saveData();
-              }
+              if (idx > -1) { masterCustomers.value.splice(idx, 1); saveData(); }
             }
           };
 
@@ -3203,9 +3082,7 @@
             const dKey = dateStr || selectedDate.value;
             const dayObj = db.value[dKey];
             const rooms = (dayObj && Array.isArray(dayObj.rooms)) ? dayObj.rooms : (currentDayData.value.rooms || []);
-            if (!roomObj.teamGroupId) {
-              return rooms.filter(r => r === roomObj);
-            }
+            if (!roomObj.teamGroupId) return rooms.filter(r => r === roomObj);
             return rooms.filter(r => r.teamGroupId === roomObj.teamGroupId);
           };
 
@@ -3217,30 +3094,20 @@
             return groupRooms[0] === roomObj;
           };
 
-          const hasMultipleTeams = (roomObj, dateStr = null) => {
-            if (!roomObj) return false;
-            return getGroupRooms(roomObj, dateStr).length > 1;
-          };
+          const hasMultipleTeams = (roomObj, dateStr = null) => roomObj ? getGroupRooms(roomObj, dateStr).length > 1 : false;
 
           const getRoomTeamLabel = (roomObj, dateStr = null) => {
             if (!roomObj) return '1팀';
             const groupRooms = getGroupRooms(roomObj, dateStr);
             const pos = groupRooms.indexOf(roomObj);
-            if (pos >= 0) {
-              return `${pos + 1}팀`;
-            }
-            if (roomObj.teamNo && Number(roomObj.teamNo) > 0) {
-              return `${Number(roomObj.teamNo)}팀`;
-            }
+            if (pos >= 0) return `${pos + 1}팀`;
+            if (roomObj.teamNo && Number(roomObj.teamNo) > 0) return `${Number(roomObj.teamNo)}팀`;
             return '1팀';
           };
 
           const onRoomTableNoChange = (roomObj, dateStr = null) => {
             if (!roomObj || !roomObj.teamGroupId) return;
-            const groupRooms = getGroupRooms(roomObj, dateStr);
-            groupRooms.forEach(r => {
-              r.no = roomObj.no;
-            });
+            getGroupRooms(roomObj, dateStr).forEach(r => { r.no = roomObj.no; });
           };
 
           const addRoomCard = () => {
@@ -3260,42 +3127,21 @@
             const tableNo = (baseRoomObj && baseRoomObj.no) || '1T';
             const groupId = ensureRoomTeamGroupId(baseRoomObj);
             const groupRooms = targetRooms.filter(r => r.teamGroupId === groupId);
-            groupRooms.forEach((r, idx) => {
-              if (!r.teamNo) r.teamNo = idx + 1;
-            });
+            groupRooms.forEach((r, idx) => { if (!r.teamNo) r.teamNo = idx + 1; });
             const maxTeamNo = groupRooms.reduce((max, r, idx) => Math.max(max, Number(r.teamNo) || (idx + 1)), groupRooms.length);
             const nextTeamNo = maxTeamNo + 1;
             const newId = Date.now() + Math.random();
             let lastGroupIdx = -1;
-            targetRooms.forEach((r, idx) => {
-              if (r.teamGroupId === groupId) lastGroupIdx = idx;
-            });
+            targetRooms.forEach((r, idx) => { if (r.teamGroupId === groupId) lastGroupIdx = idx; });
             const insertIdx = lastGroupIdx >= 0 ? lastGroupIdx + 1 : targetRooms.length;
-            const newTeamRoom = {
+            targetRooms.splice(insertIdx, 0, {
               _id: newId,
               teamGroupId: groupId,
               isSubTeam: true,
               no: tableNo,
               teamNo: nextTeamNo,
-              customer: "",
-              rtChecked: true,
-              isCredit: false,
-              isPaid: false,
-              extras: [],
-              drinkType: "12년",
-              drinkQty: 1,
-              serviceQty: 0,
-              specialPrice: 0,
-              specialCustomPrice: 0,
-              drinkItems: [{ type: "12년", qty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, somaekPrice: 0 }],
-              price: 0,
-              payMethod: "현금",
-              price2: 0,
-              payMethod2: "카드",
-              note: "",
-              girls: []
-            };
-            targetRooms.splice(insertIdx, 0, newTeamRoom);
+              customer: "", rtChecked: true, isCredit: false, isPaid: false, extras: [], drinkType: "12년", drinkQty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, drinkItems: [{ type: "12년", qty: 1, serviceQty: 0, specialPrice: 0, specialCustomPrice: 0, somaekPrice: 0 }], price: 0, payMethod: "현금", price2: 0, payMethod2: "카드", note: "", girls: []
+            });
             db.value[targetDate].rooms = targetRooms;
             saveData();
           };
@@ -3331,45 +3177,29 @@
             const dayObj = db.value[dKey];
             const rooms = (dayObj && Array.isArray(dayObj.rooms)) ? dayObj.rooms : [];
             const targetGroupId = consolidatedModal.value.teamGroupId;
-            if (targetGroupId) {
-              return rooms.filter(r => r.teamGroupId === targetGroupId);
-            }
+            if (targetGroupId) return rooms.filter(r => r.teamGroupId === targetGroupId);
             return rooms.filter(r => r === consolidatedModal.value.targetRoomRef);
           });
 
           const consolidatedDrinkItems = computed(() => {
             const list = [];
-            consolidatedMatchingRooms.value.forEach(r => {
-              getDrinkItems(r).forEach(d => {
-                if (d && d.type) list.push(d);
-              });
-            });
+            consolidatedMatchingRooms.value.forEach(r => getDrinkItems(r).forEach(d => { if (d && d.type) list.push(d); }));
             return list;
           });
 
           const consolidatedGroupedServiceFees = computed(() => {
             const map = new Map();
             consolidatedMatchingRooms.value.forEach(r => {
-              const girls = r.girls || [];
-              girls.forEach(g => {
+              (r.girls || []).forEach(g => {
                 const fee = calculateGirlFee(g);
                 if (fee <= 0) return;
-
                 let parts = [];
                 if (g.tc) parts.push(g.tc);
                 if (g.tc2) parts.push(g.tc2);
                 if (getExternalHours(g) > 0) parts.push(`외부${getExternalHours(g)}H`);
                 const timeLabel = parts.join('');
                 const key = `${timeLabel}_${fee}`;
-
-                if (!map.has(key)) {
-                  map.set(key, {
-                    timeLabel,
-                    unitFee: fee,
-                    count: 0,
-                    totalFee: 0
-                  });
-                }
+                if (!map.has(key)) map.set(key, { timeLabel, unitFee: fee, count: 0, totalFee: 0 });
                 const item = map.get(key);
                 item.count += 1;
                 item.totalFee += fee;
@@ -3380,47 +3210,26 @@
 
           const consolidatedStoreMotelCount = computed(() => {
             let count = 0;
-            consolidatedMatchingRooms.value.forEach(r => {
-              (r.girls || []).forEach(g => { if (g.motelState === 'store') count++; });
-            });
+            consolidatedMatchingRooms.value.forEach(r => (r.girls || []).forEach(g => { if (g.motelState === 'store') count++; }));
             return count;
           });
-
           const consolidatedStorePersonalCount = computed(() => {
             let count = 0;
-            consolidatedMatchingRooms.value.forEach(r => {
-              (r.girls || []).forEach(g => { if (g.personalState === 'store') count++; });
-            });
+            consolidatedMatchingRooms.value.forEach(r => (r.girls || []).forEach(g => { if (g.personalState === 'store') count++; }));
             return count;
           });
-
           const consolidatedStoreAntaCount = computed(() => {
             let count = 0;
-            consolidatedMatchingRooms.value.forEach(r => {
-              (r.girls || []).forEach(g => { if (g.antaState === 'store') count++; });
-            });
+            consolidatedMatchingRooms.value.forEach(r => (r.girls || []).forEach(g => { if (g.antaState === 'store') count++; }));
             return count;
           });
-
-          const consolidatedRtCount = computed(() => {
-            return consolidatedMatchingRooms.value.filter(r => r.rtChecked).length;
-          });
-
+          const consolidatedRtCount = computed(() => consolidatedMatchingRooms.value.filter(r => r.rtChecked).length);
           const consolidatedExtras = computed(() => {
             const list = [];
-            consolidatedMatchingRooms.value.forEach(r => {
-              (r.extras || []).forEach(ex => {
-                if (getExtraAmount(ex) > 0) list.push(ex);
-              });
-            });
+            consolidatedMatchingRooms.value.forEach(r => (r.extras || []).forEach(ex => { if (getExtraAmount(ex) > 0) list.push(ex); }));
             return list;
           });
-
-          const consolidatedGrandTotal = computed(() => {
-            return consolidatedMatchingRooms.value.reduce((sum, r) => {
-              return sum + (consolidatedModal.value.mode === 'cash' ? calculateRoomTotalCash(r) : calculateRoomTotalCard(r));
-            }, 0);
-          });
+          const consolidatedGrandTotal = computed(() => consolidatedMatchingRooms.value.reduce((sum, r) => sum + (consolidatedModal.value.mode === 'cash' ? calculateRoomTotalCash(r) : calculateRoomTotalCard(r)), 0));
 
           const deleteRoom = (roomWrap) => {
             if (confirm('이 방의 기록을 삭제하시겠습니까?')) {
@@ -3438,7 +3247,6 @@
             saveData();
           };
 
-          // 모바일 접대원 가로 스크롤바: 터치/스크롤 시에만 표시 후 0.8초 뒤 자동 숨김
           const girlRowScrollTimers = new WeakMap();
           const handleGirlRowScroll = (event) => {
             const el = event.currentTarget;
@@ -3453,17 +3261,7 @@
             girlRowScrollTimers.set(el, timer);
           };
 
-          // 테이블 접대원 이름 자동완성 및 사무실 자동 연동
-          const girlAutocomplete = ref({
-            isOpen: false,
-            targetGirl: null,
-            inputEl: null,
-            query: '',
-            selectedIndex: 0,
-            top: 0,
-            left: 0,
-            width: 140
-          });
+          const girlAutocomplete = ref({ isOpen: false, targetGirl: null, inputEl: null, query: '', selectedIndex: 0, top: 0, left: 0, width: 140 });
           let girlAutocompleteCloseTimer = null;
 
           const girlAutocompleteSuggestions = computed(() => {
@@ -3483,19 +3281,14 @@
             const left = Math.min(maxLeft, Math.max(8, rect.left));
             const estimatedHeight = 192;
             const spaceBelow = window.innerHeight - rect.bottom;
-            const top = spaceBelow < estimatedHeight && rect.top > estimatedHeight
-              ? Math.max(8, rect.top - estimatedHeight - 4)
-              : rect.bottom + 4;
+            const top = spaceBelow < estimatedHeight && rect.top > estimatedHeight ? Math.max(8, rect.top - estimatedHeight - 4) : rect.bottom + 4;
             girlAutocomplete.value.top = top;
             girlAutocomplete.value.left = left;
             girlAutocomplete.value.width = popupWidth;
           };
 
           const openGirlAutocomplete = (event, girlObj) => {
-            if (girlAutocompleteCloseTimer) {
-              clearTimeout(girlAutocompleteCloseTimer);
-              girlAutocompleteCloseTimer = null;
-            }
+            if (girlAutocompleteCloseTimer) { clearTimeout(girlAutocompleteCloseTimer); girlAutocompleteCloseTimer = null; }
             const inputEl = event.currentTarget || event.target;
             girlAutocomplete.value.isOpen = true;
             girlAutocomplete.value.targetGirl = girlObj;
@@ -3516,18 +3309,9 @@
 
           const syncGirlOfficeByName = (girlObj, rawName) => {
             const trimmed = (rawName || '').trim();
-            if (!trimmed) {
-              girlObj.office = '사무실';
-              return;
-            }
-            const matched = (masterGirls.value || []).find(
-              mg => mg && mg.name && mg.name.trim().toLowerCase() === trimmed.toLowerCase()
-            );
-            if (matched) {
-              girlObj.office = matched.office || '사무실';
-            } else {
-              girlObj.office = '사무실';
-            }
+            if (!trimmed) { girlObj.office = '사무실'; return; }
+            const matched = (masterGirls.value || []).find(mg => mg && mg.name && mg.name.trim().toLowerCase() === trimmed.toLowerCase());
+            girlObj.office = matched ? (matched.office || '사무실') : '사무실';
           };
 
           const handleTableGirlNameInput = (event, girlObj) => {
@@ -3539,19 +3323,14 @@
           };
 
           const selectGirlAutocomplete = (masterItem) => {
-            if (girlAutocompleteCloseTimer) {
-              clearTimeout(girlAutocompleteCloseTimer);
-              girlAutocompleteCloseTimer = null;
-            }
+            if (girlAutocompleteCloseTimer) { clearTimeout(girlAutocompleteCloseTimer); girlAutocompleteCloseTimer = null; }
             const targetGirl = girlAutocomplete.value.targetGirl;
             const inputEl = girlAutocomplete.value.inputEl;
             if (targetGirl && masterItem) {
               const cleanName = (masterItem.name || '').trim();
               targetGirl.name = cleanName;
               targetGirl.office = masterItem.office || '사무실';
-              if (inputEl) {
-                inputEl.value = cleanName;
-              }
+              if (inputEl) inputEl.value = cleanName;
               saveData();
             }
             girlAutocomplete.value.isOpen = false;
@@ -3559,7 +3338,6 @@
             girlAutocomplete.value.inputEl = null;
           };
 
-          // 이름 입력란에서 Tab을 누르면 같은 테이블의 다음 접대원 이름 입력란으로 이동한다.
           const focusNextGirlName = (event) => {
             if (event.shiftKey) return;
             const list = event.currentTarget.closest('[data-girl-list]');
@@ -3567,18 +3345,11 @@
             const inputs = Array.from(list.querySelectorAll('[data-girl-name-input]'));
             const currentIndex = inputs.indexOf(event.currentTarget);
             const nextInput = inputs[currentIndex + 1];
-            if (nextInput) {
-              event.preventDefault();
-              nextInput.focus();
-            }
+            if (nextInput) { event.preventDefault(); nextInput.focus(); }
           };
 
           const handleGirlNameKeydown = (event, girlObj) => {
-            if (event.key === 'Tab') {
-              girlAutocomplete.value.isOpen = false;
-              focusNextGirlName(event);
-              return;
-            }
+            if (event.key === 'Tab') { girlAutocomplete.value.isOpen = false; focusNextGirlName(event); return; }
             if (!girlAutocomplete.value.isOpen || girlAutocompleteSuggestions.value.length === 0) return;
             if (event.key === 'ArrowDown') {
               event.preventDefault();
@@ -3588,10 +3359,7 @@
               girlAutocomplete.value.selectedIndex = (girlAutocomplete.value.selectedIndex - 1 + girlAutocompleteSuggestions.value.length) % girlAutocompleteSuggestions.value.length;
             } else if (event.key === 'Enter' && !event.isComposing) {
               const picked = girlAutocompleteSuggestions.value[girlAutocomplete.value.selectedIndex];
-              if (picked) {
-                event.preventDefault();
-                selectGirlAutocomplete(picked);
-              }
+              if (picked) { event.preventDefault(); selectGirlAutocomplete(picked); }
             } else if (event.key === 'Escape') {
               girlAutocomplete.value.isOpen = false;
             }
@@ -3602,7 +3370,6 @@
             saveData();
           };
 
-          // 테이블의 접대원 배정 명단이 아닌, 해당 영업일의 실제 출근 체크(학명/경민)를 표시한다.
           const getAttendancePeople = (dateKey) => {
             const attendance = (db.value[dateKey] && db.value[dateKey].attendance) || {};
             const people = [];
@@ -3636,9 +3403,7 @@
                   if (!r.payMethod2) r.payMethod2 = '카드';
                   if (r.serviceQty === undefined) r.serviceQty = 0;
                   if (!r.extras) r.extras = [];
-
                   if (onlyCredit && !r.isCredit) return;
-
                   const match = !q || (
                     (r.customer && r.customer.toLowerCase().includes(q)) ||
                     (getDrinkItems(r).some(d => d.type && d.type.toLowerCase().includes(q))) ||
@@ -3646,10 +3411,7 @@
                     (r.note && r.note.toLowerCase().includes(q)) ||
                     (r.girls && r.girls.some(g => (g.name && g.name.toLowerCase().includes(q)) || (g.office && g.office.toLowerCase().includes(q))))
                   );
-                  
-                  if (match) {
-                    results.push({ _date: dateKey, _originalRef: r });
-                  }
+                  if (match) results.push({ _date: dateKey, _originalRef: r });
                 });
               }
             });
@@ -3662,18 +3424,13 @@
           const jumpToRoom = (roomObj, currentFilteredIndex) => {
             const list = filteredRooms.value;
             const targetNo = roomObj.no;
-
             let nextIndex = -1;
             if (lastJumpNo.value === targetNo) {
               const matchingIndices = [];
-              list.forEach((item, idx) => {
-                if (item._originalRef.no === targetNo) matchingIndices.push(idx);
-              });
-              
+              list.forEach((item, idx) => { if (item._originalRef.no === targetNo) matchingIndices.push(idx); });
               if (matchingIndices.length > 1) {
                 const currentPosInMatching = matchingIndices.indexOf(lastJumpIndex.value);
-                const nextPosInMatching = (currentPosInMatching + 1) % matchingIndices.length;
-                nextIndex = matchingIndices[nextPosInMatching];
+                nextIndex = matchingIndices[(currentPosInMatching + 1) % matchingIndices.length];
               } else {
                 nextIndex = currentFilteredIndex;
               }
@@ -3681,57 +3438,37 @@
               const foundIdx = list.findIndex(item => item._originalRef === roomObj);
               nextIndex = foundIdx !== -1 ? foundIdx : currentFilteredIndex;
             }
-
             lastJumpNo.value = targetNo;
             lastJumpIndex.value = nextIndex;
-
             const el = document.getElementById('room-card-' + nextIndex);
             if (el) {
               el.scrollIntoView({ behavior: 'smooth', block: 'center' });
               el.classList.add('ring-2', 'ring-accent');
-              setTimeout(() => {
-                el.classList.remove('ring-2', 'ring-accent');
-              }, 1200);
+              setTimeout(() => { el.classList.remove('ring-2', 'ring-accent'); }, 1200);
             }
           };
 
-          const scrollToTop = () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          };
-
+          const scrollToTop = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); };
           const scrollToLastRoom = () => {
             const len = filteredRooms.value.length;
             if (len === 0) return;
-            const lastIdx = len - 1;
-            const el = document.getElementById('room-card-' + lastIdx);
+            const el = document.getElementById('room-card-' + (len - 1));
             if (el) {
               el.scrollIntoView({ behavior: 'smooth', block: 'center' });
               el.classList.add('ring-2', 'ring-customOrange');
-              setTimeout(() => {
-                el.classList.remove('ring-2', 'ring-customOrange');
-              }, 1200);
+              setTimeout(() => { el.classList.remove('ring-2', 'ring-customOrange'); }, 1200);
             }
           };
 
-          const roomQuickNavList = computed(() => {
-            return filteredRooms.value.map((item, idx) => ({
-              roomRef: item._originalRef,
-              index: idx
-            }));
-          });
+          const roomQuickNavList = computed(() => filteredRooms.value.map((item, idx) => ({ roomRef: item._originalRef, index: idx })));
 
           const filteredGirls = computed(() => {
             const q = girlListSearch.value.toLowerCase().trim();
             const officeFilter = girlFilterOffice.value;
             const typeFilter = girlFilterType.value;
             const styleFilter = girlFilterStyle.value;
-
             let list = [...masterGirls.value];
-            
-            list.forEach(g => {
-              if (!g.office) g.office = '사무실';
-            });
-
+            list.forEach(g => { if (!g.office) g.office = '사무실'; });
             list.sort((a, b) => {
               const officeCompare = (a.office || '').localeCompare(b.office || '', 'ko');
               if (officeCompare !== 0) return officeCompare;
@@ -3739,7 +3476,6 @@
               if (!b.name) return -1;
               return a.name.localeCompare(b.name, 'ko');
             });
-
             return list.filter(g => {
               const matchOffice = officeFilter === '전체' || (g.office || '사무실') === officeFilter;
               const matchType = typeFilter === '전체' || (g.type || '') === typeFilter;
@@ -3750,13 +3486,7 @@
           });
 
           const displayedGirls = computed(() => {
-            if (
-              girlListSearch.value.trim() ||
-              isGirlsExpanded.value ||
-              girlFilterOffice.value !== '전체' ||
-              girlFilterType.value !== '전체' ||
-              girlFilterStyle.value !== '전체'
-            ) {
+            if (girlListSearch.value.trim() || isGirlsExpanded.value || girlFilterOffice.value !== '전체' || girlFilterType.value !== '전체' || girlFilterStyle.value !== '전체') {
               return filteredGirls.value;
             }
             return filteredGirls.value.slice(0, 5);
@@ -3765,32 +3495,19 @@
           const filteredCustomers = computed(() => {
             const q = customerListSearch.value.toLowerCase().trim();
             let list = [...masterCustomers.value];
-
-            list.sort((a, b) => {
-              if (!a.name) return 1;
-              if (!b.name) return -1;
-              return a.name.localeCompare(b.name, 'ko');
-            });
-
+            list.sort((a, b) => (!a.name ? 1 : (!b.name ? -1 : a.name.localeCompare(b.name, 'ko'))));
             if (!q) return list;
             return list.filter(c => c.name && c.name.toLowerCase().includes(q));
           });
 
-          const displayedCustomers = computed(() => {
-            if (customerListSearch.value.trim() || isCustomersExpanded.value) {
-              return filteredCustomers.value;
-            }
-            return filteredCustomers.value.slice(0, 5);
-          });
+          const displayedCustomers = computed(() => (customerListSearch.value.trim() || isCustomersExpanded.value) ? filteredCustomers.value : filteredCustomers.value.slice(0, 5));
 
           const getCountedDrinkQty = (room) => getDrinkItems(room).reduce((sum, drink) => {
             if (drink.type !== '12년' && drink.type !== '17년') return sum;
             return sum + Math.max(0, Number(drink.qty) || 0);
           }, 0);
 
-          const todayTotalDrinks = computed(() => {
-            return (currentDayData.value.rooms || []).reduce((sum, room) => sum + getCountedDrinkQty(room), 0);
-          });
+          const todayTotalDrinks = computed(() => (currentDayData.value.rooms || []).reduce((sum, room) => sum + getCountedDrinkQty(room), 0));
 
           const handwrittenDailyDrinkSummary = computed(() => {
             const counts = new Map();
@@ -3817,51 +3534,36 @@
             () => {
               const day = currentDayData.value;
               const att = (day && day.attendance) || {};
-              return [
-                selectedDate.value,
-                day && day.handwrittenPhotoUrl,
-                Boolean(att.hakmyeong),
-                Boolean(att.kyungmin),
-                JSON.stringify(handwrittenDailyDrinkSummary.value)
-              ];
+              return [selectedDate.value, day && day.handwrittenPhotoUrl, Boolean(att.hakmyeong), Boolean(att.kyungmin), JSON.stringify(handwrittenDailyDrinkSummary.value)];
             },
             () => updateHandwrittenPopup()
           );
 
           const getSelectedMonthStats = () => {
             const currentYearMonth = `${calendarYear.value}-${String(calendarMonth.value + 1).padStart(2, '0')}`;
-            let total = 0;
-            let tableCount = 0;
-            const operatingDates = [];
-            const operatingWeeks = new Set();
-
+            let total = 0, tableCount = 0;
+            const operatingDates = [], operatingWeeks = new Set();
             Object.keys(db.value).forEach(dateKey => {
               if (!dateKey.startsWith(currentYearMonth)) return;
               const dayObj = db.value[dateKey];
               const rooms = dayObj && Array.isArray(dayObj.rooms) ? dayObj.rooms : [];
               if (rooms.length === 0) return;
-
               operatingDates.push(dateKey);
               tableCount += rooms.length;
               rooms.forEach(room => { total += getCountedDrinkQty(room); });
-
               const [year, month, day] = dateKey.split('-').map(Number);
               const date = new Date(year, month - 1, day);
-              const mondayOffset = (date.getDay() + 6) % 7;
-              date.setDate(date.getDate() - mondayOffset);
+              date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
               operatingWeeks.add(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`);
             });
-
             return { total, operatingDays: operatingDates.length, operatingWeeks: operatingWeeks.size, tableCount };
           };
 
           const monthTotalDrinks = computed(() => getSelectedMonthStats().total);
-
           const drinkAverages = computed(() => {
             const selectedMonth = getSelectedMonthStats();
             let cumulativeTotal = 0;
             const monthsWithRecords = new Set();
-
             Object.keys(db.value).forEach(dateKey => {
               const dayObj = db.value[dateKey];
               const rooms = dayObj && Array.isArray(dayObj.rooms) ? dayObj.rooms : [];
@@ -3869,7 +3571,6 @@
               monthsWithRecords.add(dateKey.substring(0, 7));
               rooms.forEach(room => { cumulativeTotal += getCountedDrinkQty(room); });
             });
-
             return {
               daily: selectedMonth.operatingDays ? selectedMonth.total / selectedMonth.operatingDays : 0,
               weekly: selectedMonth.operatingWeeks ? selectedMonth.total / selectedMonth.operatingWeeks : 0,
@@ -3882,9 +3583,7 @@
             const map = {};
             Object.keys(db.value).forEach(dateKey => {
               const dayObj = db.value[dateKey];
-              if (dayObj && dayObj.rooms && dayObj.rooms.length > 0) {
-                map[dateKey] = dayObj.rooms.length;
-              }
+              if (dayObj && dayObj.rooms && dayObj.rooms.length > 0) map[dateKey] = dayObj.rooms.length;
             });
             return map;
           });
@@ -3895,9 +3594,7 @@
               const dayObj = db.value[dateKey];
               if (dayObj && Array.isArray(dayObj.rooms) && dayObj.rooms.length > 0) {
                 const total = dayObj.rooms.reduce((sum, room) => sum + getCountedDrinkQty(room), 0);
-                if (total > 0) {
-                  map[dateKey] = total;
-                }
+                if (total > 0) map[dateKey] = total;
               }
             });
             return map;
@@ -3909,7 +3606,6 @@
             const lastDate = new Date(year, month + 1, 0).getDate();
             const prevLastDate = new Date(year, month, 0).getDate();
             const days = [];
-
             for (let i = firstDay - 1; i >= 0; i--) days.push({ dayNum: prevLastDate - i, isCurrentMonth: false, dateStr: '' });
             for (let i = 1; i <= lastDate; i++) {
               const mStr = String(month + 1).padStart(2, '0'), dStr = String(i).padStart(2, '0');
@@ -3964,7 +3660,7 @@
             customerModal, openAddCustomerModal, openEditCustomerModal, closeCustomerModal, saveCustomerModal, removeStandaloneCustomerOriginalIndex,
             invoiceModal, openInvoiceModal, closeInvoiceModal, getDrinkCashUnitPrice, getDrinkCardUnitPrice, getDrinkTotalPrice, getDrinkItemTotalPrice, getDrinkItems, addDrinkItem, onDrinkTypeChange, removeDrinkItem, getSpecialDrinkPrice, getExternalHours,
             groupedServiceFees, invoiceModalStoreMotelItems, invoiceModalStorePersonalItems, invoiceModalStoreAntaItems, invoiceModalDirectItems,
-            currentVenue, switchVenue,
+            currentVenue, switchVenue, getCurrentInvoiceProfile,
             cycleGirlMotel, cycleGirlPersonal, cycleGirlAnta, getMotelLabel, getMotelBtnClass, getMotelTitle, getPersonalLabel, getPersonalBtnClass, getPersonalTitle, getAntaLabel, getAntaBtnClass, getAntaTitle,
             todayMotelStoreCount, todayMotelCustomerCount, todayPersonalStoreCount, todayPersonalCustomerCount, todayAntaStoreCount, todayAntaCustomerCount,
             filterCreditOnly, resetRoomFilters, toggleRoomCredit, toggleRoomPaid, totalCreditRoomCount,

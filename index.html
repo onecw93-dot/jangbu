@@ -24,6 +24,7 @@
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -156,7 +157,7 @@
           <button @click="closeInvoiceModal" class="text-zinc-400 hover:text-zinc-900 text-xl font-bold px-2">✕</button>
         </div>
 
-        <div class="bg-zinc-50 border border-zinc-300 p-4 sm:p-5 rounded-xl space-y-4 shadow-inner">
+        <div ref="invoiceReceiptRef" class="bg-zinc-50 border border-zinc-300 p-4 sm:p-5 rounded-xl space-y-4 shadow-inner">
           
           <div class="text-center space-y-1 border-b-2 border-zinc-800 pb-3">
             <h2 class="text-xl sm:text-2xl font-black tracking-widest text-zinc-950">계 산 서</h2>
@@ -309,8 +310,14 @@
 
         </div>
 
-        <div class="flex gap-2 pt-1">
-          <button @click="closeInvoiceModal" class="w-full py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
+        <div class="flex gap-2 pt-1" data-html2canvas-ignore="true">
+          <button type="button" @click="captureInvoice('single')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition shadow">
+            {{ isCapturingInvoice ? '생성 중...' : '📸 이미지 저장' }}
+          </button>
+          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-xs transition shadow">
+            📋 계좌 복사
+          </button>
+          <button type="button" @click="closeInvoiceModal" class="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
             닫기
           </button>
         </div>
@@ -332,7 +339,7 @@
           <button @click="closeConsolidatedInvoiceModal" class="text-zinc-400 hover:text-zinc-900 text-xl font-bold px-2">✕</button>
         </div>
 
-        <div class="bg-zinc-50 border border-zinc-300 p-4 sm:p-5 rounded-xl space-y-4 shadow-inner">
+        <div ref="consolidatedReceiptRef" class="bg-zinc-50 border border-zinc-300 p-4 sm:p-5 rounded-xl space-y-4 shadow-inner">
           
           <div class="text-center space-y-1 border-b-2 border-zinc-800 pb-3">
             <h2 class="text-xl sm:text-2xl font-black tracking-widest text-zinc-950">통 합 계 산 서</h2>
@@ -474,8 +481,14 @@
 
         </div>
 
-        <div class="flex gap-2 pt-1">
-          <button @click="closeConsolidatedInvoiceModal" class="w-full py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
+        <div class="flex gap-2 pt-1" data-html2canvas-ignore="true">
+          <button type="button" @click="captureInvoice('consolidated')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition shadow">
+            {{ isCapturingInvoice ? '생성 중...' : '📸 이미지 저장' }}
+          </button>
+          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-xs transition shadow">
+            📋 계좌 복사
+          </button>
+          <button type="button" @click="closeConsolidatedInvoiceModal" class="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
             닫기
           </button>
         </div>
@@ -1518,6 +1531,12 @@
       </div>
     </template>
 
+    <!-- 🔔 토스트 알림 -->
+    <div v-if="toast.visible" data-html2canvas-ignore="true"
+         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-zinc-900/95 text-white text-xs font-bold shadow-2xl border border-zinc-700 backdrop-blur-sm whitespace-nowrap transition-opacity">
+      {{ toast.message }}
+    </div>
+
   </div>
 
   <script>
@@ -1563,6 +1582,119 @@
           };
 
           const getCurrentInvoiceProfile = () => invoiceProfiles[currentVenue.value] || invoiceProfiles.gokugyeu;
+
+          // 계산서 캡처 및 계좌 복사 / 토스트 알림
+          const invoiceReceiptRef = ref(null);
+          const consolidatedReceiptRef = ref(null);
+          const isCapturingInvoice = ref(false);
+          const toast = ref({ visible: false, message: '' });
+          let toastTimer = null;
+
+          const showToast = (message, duration = 2200) => {
+            toast.value = { visible: true, message };
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+              toast.value.visible = false;
+            }, duration);
+          };
+
+          const copyVenueAccounts = async () => {
+            const profile = getCurrentInvoiceProfile();
+            const lines = [
+              profile.title,
+              ...profile.accounts.map(acc => `${acc.bank} ${acc.number} ${acc.holder}`)
+            ];
+            const text = lines.join('\n');
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+              } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+              }
+              showToast('계좌번호가 복사되었습니다 ✅');
+            } catch (err) {
+              showToast('복사에 실패했습니다. 직접 복사해 주세요.');
+            }
+          };
+
+          const captureInvoice = async (type) => {
+            if (isCapturingInvoice.value) return;
+            const targetEl = type === 'consolidated' ? consolidatedReceiptRef.value : invoiceReceiptRef.value;
+            if (!targetEl) {
+              showToast('캡처할 계산서 영역을 찾을 수 없습니다.');
+              return;
+            }
+            if (typeof window.html2canvas !== 'function') {
+              showToast('이미지 변환 모듈을 불러오지 못했습니다.');
+              return;
+            }
+
+            isCapturingInvoice.value = true;
+            showToast('이미지 생성 중...', 1500);
+
+            try {
+              const canvas = await window.html2canvas(targetEl, {
+                scale: 2,
+                backgroundColor: '#fafafa',
+                useCORS: true,
+                logging: false,
+                scrollY: -window.scrollY
+              });
+
+              const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+              if (!blob) {
+                showToast('이미지 생성에 실패했습니다.');
+                return;
+              }
+
+              const profile = getCurrentInvoiceProfile();
+              const isConsolidated = type === 'consolidated';
+              const rawNo = isConsolidated
+                ? (consolidatedModal.value.tableNo || 'table')
+                : ((invoiceModal.value.room && invoiceModal.value.room._originalRef && invoiceModal.value.room._originalRef.no) || 'table');
+              const rawDate = isConsolidated
+                ? (consolidatedModal.value.dateStr || selectedDate.value)
+                : ((invoiceModal.value.room && invoiceModal.value.room._date) || selectedDate.value);
+              const fileName = `${profile.title}_${isConsolidated ? '통합계산서' : '계산서'}_${rawNo}_${rawDate}.png`.replace(/\s+/g, '_');
+              const file = new File([blob], fileName, { type: 'image/png' });
+
+              // 모바일(iOS/Android) 공유 시트 우선 호출 → 갤러리 저장 / 카톡 전송 지원
+              if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+                try {
+                  await navigator.share({ files: [file], title: fileName });
+                  showToast('공유창을 열었습니다 ✅');
+                  return;
+                } catch (shareErr) {
+                  if (shareErr && shareErr.name === 'AbortError') {
+                    return;
+                  }
+                }
+              }
+
+              // 미지원 브라우저/PC fallback: PNG 파일 다운로드
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fileName;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              showToast('이미지가 저장되었습니다 ✅');
+            } catch (err) {
+              showToast('이미지 생성 중 오류가 발생했습니다.');
+            } finally {
+              isCapturingInvoice.value = false;
+            }
+          };
 
           const ALLOWED_ID = '고구려';
           const ALLOWED_PW = '1238';
@@ -3660,7 +3792,7 @@
             customerModal, openAddCustomerModal, openEditCustomerModal, closeCustomerModal, saveCustomerModal, removeStandaloneCustomerOriginalIndex,
             invoiceModal, openInvoiceModal, closeInvoiceModal, getDrinkCashUnitPrice, getDrinkCardUnitPrice, getDrinkTotalPrice, getDrinkItemTotalPrice, getDrinkItems, addDrinkItem, onDrinkTypeChange, removeDrinkItem, getSpecialDrinkPrice, getExternalHours,
             groupedServiceFees, invoiceModalStoreMotelItems, invoiceModalStorePersonalItems, invoiceModalStoreAntaItems, invoiceModalDirectItems,
-            currentVenue, switchVenue, getCurrentInvoiceProfile,
+            currentVenue, switchVenue, getCurrentInvoiceProfile, invoiceReceiptRef, consolidatedReceiptRef, isCapturingInvoice, toast, copyVenueAccounts, captureInvoice,
             cycleGirlMotel, cycleGirlPersonal, cycleGirlAnta, getMotelLabel, getMotelBtnClass, getMotelTitle, getPersonalLabel, getPersonalBtnClass, getPersonalTitle, getAntaLabel, getAntaBtnClass, getAntaTitle,
             todayMotelStoreCount, todayMotelCustomerCount, todayPersonalStoreCount, todayPersonalCustomerCount, todayAntaStoreCount, todayAntaCustomerCount,
             filterCreditOnly, resetRoomFilters, toggleRoomCredit, toggleRoomPaid, totalCreditRoomCount,

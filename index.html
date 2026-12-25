@@ -310,14 +310,17 @@
 
         </div>
 
-        <div class="flex gap-2 pt-1" data-html2canvas-ignore="true">
-          <button type="button" @click="captureInvoice('single')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition shadow">
-            {{ isCapturingInvoice ? '생성 중...' : '📸 이미지 저장' }}
+        <div class="flex gap-1.5 pt-1" data-html2canvas-ignore="true">
+          <button type="button" @click="captureInvoice('single', 'download')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
+            {{ isCapturingInvoice ? '생성 중...' : '💾 저장' }}
           </button>
-          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-xs transition shadow">
-            📋 계좌 복사
+          <button type="button" @click="captureInvoice('single', 'share')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
+            {{ isCapturingInvoice ? '생성 중...' : '📤 공유' }}
           </button>
-          <button type="button" @click="closeInvoiceModal" class="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
+          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
+            📋 계좌복사
+          </button>
+          <button type="button" @click="closeInvoiceModal" class="px-3 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
             닫기
           </button>
         </div>
@@ -481,14 +484,17 @@
 
         </div>
 
-        <div class="flex gap-2 pt-1" data-html2canvas-ignore="true">
-          <button type="button" @click="captureInvoice('consolidated')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition shadow">
-            {{ isCapturingInvoice ? '생성 중...' : '📸 이미지 저장' }}
+        <div class="flex gap-1.5 pt-1" data-html2canvas-ignore="true">
+          <button type="button" @click="captureInvoice('consolidated', 'download')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
+            {{ isCapturingInvoice ? '생성 중...' : '💾 저장' }}
           </button>
-          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-xs transition shadow">
-            📋 계좌 복사
+          <button type="button" @click="captureInvoice('consolidated', 'share')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
+            {{ isCapturingInvoice ? '생성 중...' : '📤 공유' }}
           </button>
-          <button type="button" @click="closeConsolidatedInvoiceModal" class="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-xs transition shadow">
+          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
+            📋 계좌복사
+          </button>
+          <button type="button" @click="closeConsolidatedInvoiceModal" class="px-3 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
             닫기
           </button>
         </div>
@@ -1625,7 +1631,7 @@
             }
           };
 
-          const captureInvoice = async (type) => {
+          const captureInvoice = async (type, action = 'download') => {
             if (isCapturingInvoice.value) return;
             const targetEl = type === 'consolidated' ? consolidatedReceiptRef.value : invoiceReceiptRef.value;
             if (!targetEl) {
@@ -1666,8 +1672,8 @@
               const fileName = `${profile.title}_${isConsolidated ? '통합계산서' : '계산서'}_${rawNo}_${rawDate}.png`.replace(/\s+/g, '_');
               const file = new File([blob], fileName, { type: 'image/png' });
 
-              // 모바일(iOS/Android) 공유 시트 우선 호출 → 갤러리 저장 / 카톡 전송 지원
-              if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+              // 'share' 버튼일 때만 모바일 공유 시트 우선 호출 (갤러리 저장 / 카톡 전송)
+              if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
                 try {
                   await navigator.share({ files: [file], title: fileName });
                   showToast('공유창을 열었습니다 ✅');

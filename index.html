@@ -301,9 +301,10 @@
             <div class="font-bold text-sm tracking-widest text-zinc-900">
               {{ getCurrentInvoiceProfile().title }}
             </div>
-            <div class="space-y-0.5 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
-              <div v-for="(acc, aIdx) in getCurrentInvoiceProfile().accounts" :key="'inv_acc_'+aIdx">
-                {{ acc.bank }} {{ acc.number }} <span class="font-bold text-zinc-900">{{ acc.holder }}</span>
+            <div class="space-y-1 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
+              <div v-for="(acc, aIdx) in getCurrentInvoiceProfile().accounts" :key="'acc_'+aIdx" class="flex items-center justify-between gap-2">
+                <span class="truncate">{{ acc.bank }} {{ acc.number }} <strong class="font-bold text-zinc-900">{{ acc.holder }}</strong></span>
+                <button type="button" @click="copySingleAccount(acc)" class="shrink-0 px-2 py-0.5 rounded bg-white hover:bg-zinc-200 text-zinc-800 border border-zinc-300 text-[10px] font-sans font-bold transition">복사</button>
               </div>
             </div>
           </div>
@@ -316,9 +317,6 @@
           </button>
           <button type="button" @click="captureInvoice('single', 'share')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
             {{ isCapturingInvoice ? '생성 중...' : '📤 공유' }}
-          </button>
-          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
-            📋 계좌복사
           </button>
           <button type="button" @click="closeInvoiceModal" class="px-3 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
             닫기
@@ -475,9 +473,10 @@
             <div class="font-bold text-sm tracking-widest text-zinc-900">
               {{ getCurrentInvoiceProfile().title }}
             </div>
-            <div class="space-y-0.5 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
-              <div v-for="(acc, aIdx) in getCurrentInvoiceProfile().accounts" :key="'con_acc_'+aIdx">
-                {{ acc.bank }} {{ acc.number }} <span class="font-bold text-zinc-900">{{ acc.holder }}</span>
+            <div class="space-y-1 font-mono text-zinc-700 text-[11px] bg-zinc-100 p-2 rounded border border-zinc-200">
+              <div v-for="(acc, aIdx) in getCurrentInvoiceProfile().accounts" :key="'acc_'+aIdx" class="flex items-center justify-between gap-2">
+                <span class="truncate">{{ acc.bank }} {{ acc.number }} <strong class="font-bold text-zinc-900">{{ acc.holder }}</strong></span>
+                <button type="button" @click="copySingleAccount(acc)" class="shrink-0 px-2 py-0.5 rounded bg-white hover:bg-zinc-200 text-zinc-800 border border-zinc-300 text-[10px] font-sans font-bold transition">복사</button>
               </div>
             </div>
           </div>
@@ -490,9 +489,6 @@
           </button>
           <button type="button" @click="captureInvoice('consolidated', 'share')" :disabled="isCapturingInvoice" class="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
             {{ isCapturingInvoice ? '생성 중...' : '📤 공유' }}
-          </button>
-          <button type="button" @click="copyVenueAccounts" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
-            📋 계좌복사
           </button>
           <button type="button" @click="closeConsolidatedInvoiceModal" class="px-3 py-2.5 bg-zinc-800 hover:bg-zinc-900 text-white font-bold rounded-lg text-[11px] sm:text-xs transition shadow whitespace-nowrap">
             닫기
@@ -1604,6 +1600,29 @@
             }, duration);
           };
 
+          const copySingleAccount = async (acc) => {
+            if (!acc) return;
+            const text = `${acc.bank} ${acc.number} ${acc.holder}`.trim();
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+              } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+              }
+              showToast(`${acc.bank} 계좌(예금주 포함)가 복사되었습니다 ✅`);
+            } catch (err) {
+              showToast('복사에 실패했습니다. 직접 복사해 주세요.');
+            }
+          };
+
           const copyVenueAccounts = async () => {
             const profile = getCurrentInvoiceProfile();
             const lines = [
@@ -1725,11 +1744,16 @@
                 ? calculateRoomTotalCash(invoiceModal.value.room._originalRef)
                 : calculateRoomTotalCard(invoiceModal.value.room._originalRef));
 
+            // 9:16 세로형 영수증 비율 (품목 칸 세로 여백 유지 + 계좌 박스 하단 밀착)
             const scale = 2;
-            const width = 540;
-            const rowHeight = 42;
-            const accountBoxH = 34 + profile.accounts.length * 28;
-            const height = 250 + Math.max(rows.length, 2) * rowHeight + accountBoxH;
+            const width = 430;
+            const rowHeight = 40;
+            const minItemsAreaH = 290;
+            const itemsAreaH = Math.max(minItemsAreaH, rows.length * rowHeight + 24);
+            const accountRows = Math.max(1, (profile.accounts || []).length);
+            const accountBoxH = 14 + accountRows * 26 + 8;
+            const footerBlockH = 44 + accountBoxH;
+            const height = 28 + 148 + itemsAreaH + 74 + footerBlockH + 24;
 
             const canvas = document.createElement('canvas');
             canvas.width = width * scale;
@@ -1739,151 +1763,189 @@
 
             const fontFamily = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 
-            // Outer card
-            ctx.fillStyle = '#fafafa';
+            const drawRoundRect = (x, y, w, h, r) => {
+              const radius = Math.min(r, w / 2, h / 2);
+              ctx.beginPath();
+              ctx.moveTo(x + radius, y);
+              ctx.arcTo(x + w, y, x + w, y + h, radius);
+              ctx.arcTo(x + w, y + h, x, y + h, radius);
+              ctx.arcTo(x, y + h, x, y, radius);
+              ctx.arcTo(x, y, x + w, y, radius);
+              ctx.closePath();
+            };
+
+            // 배경 및 영수증 카드
+            ctx.fillStyle = '#ececef';
             ctx.fillRect(0, 0, width, height);
-            ctx.strokeStyle = '#d4d4d8';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(12, 12, width - 24, height - 24);
 
-            // Title
-            ctx.fillStyle = '#09090b';
-            ctx.font = `900 30px ${fontFamily}`;
-            ctx.textAlign = 'center';
-            ctx.fillText(isConsolidated ? '통 합 계 산 서' : '계 산 서', width / 2, 64);
-
-            // Room & Date
-            ctx.strokeStyle = '#27272a';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(32, 114);
-            ctx.lineTo(width - 32, 114);
-            ctx.stroke();
-
-            ctx.fillStyle = '#52525b';
-            ctx.font = `600 16px ${fontFamily}`;
-            ctx.textAlign = 'left';
-            ctx.fillText('Room No : ', 36, 98);
-            const roomLabelW = ctx.measureText('Room No : ').width;
-            ctx.fillStyle = '#18181b';
-            ctx.font = `800 18px ${fontFamily}`;
-            ctx.fillText(`${roomNo}${teamSuffix}`, 36 + roomLabelW, 98);
-
-            ctx.fillStyle = '#71717a';
-            ctx.font = `600 15px ${fontFamily}`;
-            ctx.textAlign = 'right';
-            ctx.fillText(`일자: ${dateText}`, width - 36, 98);
-
-            // Table header
-            const headerY = 148;
-            ctx.fillStyle = '#3f3f46';
-            ctx.font = `700 16px ${fontFamily}`;
-            ctx.textAlign = 'left';
-            ctx.fillText('품 명', 36, headerY);
-            ctx.textAlign = 'right';
-            ctx.fillText('단 가', 345, headerY);
-            ctx.textAlign = 'center';
-            ctx.fillText('수량', 396, headerY);
-            ctx.textAlign = 'right';
-            ctx.fillText('금 액', width - 36, headerY);
-
+            const cardX = 16;
+            const cardY = 16;
+            const cardW = width - 32;
+            const cardH = height - 32;
+            drawRoundRect(cardX, cardY, cardW, cardH, 14);
+            ctx.fillStyle = '#fafafa';
+            ctx.fill();
             ctx.strokeStyle = '#d4d4d8';
             ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(32, headerY + 14);
-            ctx.lineTo(width - 32, headerY + 14);
             ctx.stroke();
 
-            // Rows
-            let y = headerY + 44;
+            // 제목
+            ctx.fillStyle = '#09090b';
+            ctx.font = `900 28px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(isConsolidated ? '통 합 계 산 서' : '계 산 서', width / 2, cardY + 50);
+
+            // Room & 일자
+            const metaY = cardY + 84;
+            ctx.fillStyle = '#52525b';
+            ctx.font = `600 14px ${fontFamily}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('Room No : ', cardX + 18, metaY);
+            const roomLabelW = ctx.measureText('Room No : ').width;
+            ctx.fillStyle = '#18181b';
+            ctx.font = `800 16px ${fontFamily}`;
+            ctx.fillText(`${roomNo}${teamSuffix}`, cardX + 18 + roomLabelW, metaY);
+
+            ctx.fillStyle = '#71717a';
+            ctx.font = `500 13px ${fontFamily}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`일자: ${dateText}`, cardX + cardW - 18, metaY);
+
+            ctx.strokeStyle = '#27272a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cardX + 16, metaY + 15);
+            ctx.lineTo(cardX + cardW - 16, metaY + 15);
+            ctx.stroke();
+
+            // 테이블 헤더
+            const headerY = metaY + 41;
+            const colNameX = cardX + 18;
+            const colUnitX = cardX + cardW - 160;
+            const colQtyX = cardX + cardW - 114;
+            const colAmtX = cardX + cardW - 18;
+
+            ctx.fillStyle = '#3f3f46';
+            ctx.font = `700 14px ${fontFamily}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('품 명', colNameX, headerY);
+            ctx.textAlign = 'right';
+            ctx.fillText('단 가', colUnitX, headerY);
+            ctx.textAlign = 'center';
+            ctx.fillText('수량', colQtyX, headerY);
+            ctx.textAlign = 'right';
+            ctx.fillText('금 액', colAmtX, headerY);
+
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cardX + 16, headerY + 12);
+            ctx.lineTo(cardX + cardW - 16, headerY + 12);
+            ctx.stroke();
+
+            // 품목 행
+            let y = headerY + 38;
             rows.forEach((r, idx) => {
               ctx.fillStyle = r.isDeduction ? '#dc2626' : '#18181b';
-              ctx.font = `${r.isDeduction ? '700' : '600'} 16px ${fontFamily}`;
+              ctx.font = `${r.isDeduction ? '700' : '600'} 14px ${fontFamily}`;
               ctx.textAlign = 'left';
-              ctx.fillText(r.name, r.isDeduction ? 46 : 36, y);
+              ctx.fillText(r.name, r.isDeduction ? colNameX + 8 : colNameX, y);
 
               ctx.fillStyle = r.isDeduction ? '#dc2626' : '#52525b';
-              ctx.font = `600 15px ${fontFamily}`;
+              ctx.font = `500 13.5px ${fontFamily}`;
               ctx.textAlign = 'right';
-              ctx.fillText(r.unit, 345, y);
+              ctx.fillText(r.unit, colUnitX, y);
 
               ctx.fillStyle = r.isDeduction ? '#dc2626' : '#18181b';
-              ctx.font = `700 16px ${fontFamily}`;
+              ctx.font = `700 14px ${fontFamily}`;
               ctx.textAlign = 'center';
-              ctx.fillText(r.qty, 396, y);
+              ctx.fillText(r.qty, colQtyX, y);
 
               ctx.fillStyle = r.isDeduction ? '#dc2626' : '#09090b';
-              ctx.font = `700 16px ${fontFamily}`;
+              ctx.font = `700 14px ${fontFamily}`;
               ctx.textAlign = 'right';
-              ctx.fillText(r.amount, width - 36, y);
+              ctx.fillText(r.amount, colAmtX, y);
 
               if (idx < rows.length - 1) {
                 ctx.strokeStyle = '#e4e4e7';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(36, y + 15);
-                ctx.lineTo(width - 36, y + 15);
+                ctx.moveTo(cardX + 18, y + 13);
+                ctx.lineTo(cardX + cardW - 18, y + 13);
                 ctx.stroke();
               }
               y += rowHeight;
             });
 
-            // Total
-            const totalY = Math.max(y + 18, headerY + 150);
+            // 합계 영역 (5540.jpg 스타일의 여유 여백 유지)
+            const totalLineY = headerY + 12 + itemsAreaH;
             ctx.strokeStyle = '#27272a';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.moveTo(32, totalY - 22);
-            ctx.lineTo(width - 32, totalY - 22);
+            ctx.moveTo(cardX + 16, totalLineY);
+            ctx.lineTo(cardX + cardW - 16, totalLineY);
+            ctx.stroke();
+
+            const totalTextY = totalLineY + 34;
+            ctx.fillStyle = '#18181b';
+            ctx.font = `800 16px ${fontFamily}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(`합 계 (${mode === 'cash' ? '현금가' : '카드가'})`, cardX + 18, totalTextY);
+
+            ctx.fillStyle = '#dc2626';
+            ctx.font = `900 22px ${fontFamily}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`₩${grandTotal.toLocaleString()}`, cardX + cardW - 18, totalTextY + 1);
+
+            // 하단 상호 및 계좌 박스 (잘림 없이 전체 수용)
+            const footerLineY = totalTextY + 24;
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cardX + 16, footerLineY);
+            ctx.lineTo(cardX + cardW - 16, footerLineY);
             ctx.stroke();
 
             ctx.fillStyle = '#18181b';
             ctx.font = `800 18px ${fontFamily}`;
-            ctx.textAlign = 'left';
-            ctx.fillText(`합 계 (${mode === 'cash' ? '현금가' : '카드가'})`, 36, totalY + 8);
-
-            ctx.fillStyle = '#dc2626';
-            ctx.font = `900 24px ${fontFamily}`;
-            ctx.textAlign = 'right';
-            ctx.fillText(`₩${grandTotal.toLocaleString()}`, width - 36, totalY + 10);
-
-            // Footer & Accounts
-            const footerTop = totalY + 42;
-            ctx.strokeStyle = '#d4d4d8';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(32, footerTop);
-            ctx.lineTo(width - 32, footerTop);
-            ctx.stroke();
-
-            ctx.fillStyle = '#18181b';
-            ctx.font = `800 20px ${fontFamily}`;
             ctx.textAlign = 'center';
-            ctx.fillText(profile.title, width / 2, footerTop + 34);
+            ctx.fillText(profile.title, width / 2, footerLineY + 32);
 
-            const boxY = footerTop + 50;
+            const boxX = cardX + 16;
+            const boxY = footerLineY + 44;
+            const boxW = cardW - 32;
+            drawRoundRect(boxX, boxY, boxW, accountBoxH, 8);
             ctx.fillStyle = '#f4f4f5';
-            ctx.fillRect(36, boxY, width - 72, accountBoxH - 12);
+            ctx.fill();
             ctx.strokeStyle = '#e4e4e7';
             ctx.lineWidth = 1;
-            ctx.strokeRect(36, boxY, width - 72, accountBoxH - 12);
+            ctx.stroke();
 
-            ctx.font = `600 16px ${fontFamily}`;
-            profile.accounts.forEach((acc, i) => {
-              const ay = boxY + 26 + i * 26;
-              ctx.fillStyle = '#3f3f46';
-              ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const lineStep = 26;
+            const totalTextH = (accountRows - 1) * lineStep;
+            const firstBaselineY = boxY + accountBoxH / 2 - totalTextH / 2;
+
+            (profile.accounts || []).forEach((acc, i) => {
+              const ay = firstBaselineY + i * lineStep;
               const prefix = `${acc.bank} ${acc.number} `;
               const holder = acc.holder;
-              const fullW = ctx.measureText(prefix + holder).width;
-              const startX = width / 2 - fullW / 2;
+              ctx.font = `500 13.5px ${fontFamily}`;
+              const prefixW = ctx.measureText(prefix).width;
+              ctx.font = `800 13.5px ${fontFamily}`;
+              const holderW = ctx.measureText(holder).width;
+              const startX = width / 2 - (prefixW + holderW) / 2;
+
               ctx.textAlign = 'left';
+              ctx.fillStyle = '#3f3f46';
+              ctx.font = `500 13.5px ${fontFamily}`;
               ctx.fillText(prefix, startX, ay);
+
               ctx.fillStyle = '#18181b';
-              ctx.font = `800 16px ${fontFamily}`;
-              ctx.fillText(holder, startX + ctx.measureText(prefix).width, ay);
-              ctx.font = `600 16px ${fontFamily}`;
+              ctx.font = `800 13.5px ${fontFamily}`;
+              ctx.fillText(holder, startX + prefixW, ay);
             });
+            ctx.textBaseline = 'alphabetic';
 
             return canvas;
           };
@@ -4036,7 +4098,7 @@
             customerModal, openAddCustomerModal, openEditCustomerModal, closeCustomerModal, saveCustomerModal, removeStandaloneCustomerOriginalIndex,
             invoiceModal, openInvoiceModal, closeInvoiceModal, getDrinkCashUnitPrice, getDrinkCardUnitPrice, getDrinkTotalPrice, getDrinkItemTotalPrice, getDrinkItems, addDrinkItem, onDrinkTypeChange, removeDrinkItem, getSpecialDrinkPrice, getExternalHours,
             groupedServiceFees, invoiceModalStoreMotelItems, invoiceModalStorePersonalItems, invoiceModalStoreAntaItems, invoiceModalDirectItems,
-            currentVenue, switchVenue, getCurrentInvoiceProfile, invoiceReceiptRef, consolidatedReceiptRef, isCapturingInvoice, toast, copyVenueAccounts, captureInvoice,
+            currentVenue, switchVenue, getCurrentInvoiceProfile, invoiceReceiptRef, consolidatedReceiptRef, isCapturingInvoice, toast, copySingleAccount, copyVenueAccounts, captureInvoice,
             cycleGirlMotel, cycleGirlPersonal, cycleGirlAnta, getMotelLabel, getMotelBtnClass, getMotelTitle, getPersonalLabel, getPersonalBtnClass, getPersonalTitle, getAntaLabel, getAntaBtnClass, getAntaTitle,
             todayMotelStoreCount, todayMotelCustomerCount, todayPersonalStoreCount, todayPersonalCustomerCount, todayAntaStoreCount, todayAntaCustomerCount,
             filterCreditOnly, resetRoomFilters, toggleRoomCredit, toggleRoomPaid, totalCreditRoomCount,

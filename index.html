@@ -169,10 +169,10 @@
 
           <div class="space-y-1.5 text-xs">
             <div class="grid grid-cols-12 gap-1 font-bold text-center border-b border-zinc-300 pb-1.5 text-zinc-700">
-              <div class="col-span-5 text-left pl-1">품 명</div>
-              <div class="col-span-3 text-right">단 가</div>
-              <div class="col-span-1 text-center">수량</div>
-              <div class="col-span-3 text-right pr-1">금 액</div>
+              <div class="col-span-4 text-left pl-1 whitespace-nowrap">품 명</div>
+              <div class="col-span-3 text-right whitespace-nowrap">단 가</div>
+              <div class="col-span-2 text-center whitespace-nowrap">수량</div>
+              <div class="col-span-3 text-right pr-1 whitespace-nowrap">금 액</div>
             </div>
 
             <div class="divide-y divide-zinc-200 min-h-[130px] space-y-1">
@@ -354,10 +354,10 @@
 
           <div class="space-y-1.5 text-xs">
             <div class="grid grid-cols-12 gap-1 font-bold text-center border-b border-zinc-300 pb-1.5 text-zinc-700">
-              <div class="col-span-5 text-left pl-1">품 명</div>
-              <div class="col-span-3 text-right">단 가</div>
-              <div class="col-span-1 text-center">수량</div>
-              <div class="col-span-3 text-right pr-1">금 액</div>
+              <div class="col-span-4 text-left pl-1 whitespace-nowrap">품 명</div>
+              <div class="col-span-3 text-right whitespace-nowrap">단 가</div>
+              <div class="col-span-2 text-center whitespace-nowrap">수량</div>
+              <div class="col-span-3 text-right pr-1 whitespace-nowrap">금 액</div>
             </div>
 
             <div class="divide-y divide-zinc-200 min-h-[130px] space-y-1">
@@ -1631,30 +1631,270 @@
             }
           };
 
-          const captureInvoice = async (type, action = 'download') => {
-            if (isCapturingInvoice.value) return;
-            const targetEl = type === 'consolidated' ? consolidatedReceiptRef.value : invoiceReceiptRef.value;
-            if (!targetEl) {
-              showToast('캡처할 계산서 영역을 찾을 수 없습니다.');
-              return;
-            }
-            if (typeof window.html2canvas !== 'function') {
-              showToast('이미지 변환 모듈을 불러오지 못했습니다.');
-              return;
+          const drawReceiptCanvas = (type) => {
+            const isConsolidated = type === 'consolidated';
+            const mode = isConsolidated ? consolidatedModal.value.mode : invoiceModal.value.mode;
+            const profile = getCurrentInvoiceProfile();
+            const dateText = formatDateWithWeekday(
+              isConsolidated
+                ? (consolidatedModal.value.dateStr || selectedDate.value)
+                : ((invoiceModal.value.room && invoiceModal.value.room._date) || selectedDate.value)
+            );
+            const roomNo = isConsolidated
+              ? (consolidatedModal.value.tableNo || '1T')
+              : ((invoiceModal.value.room && invoiceModal.value.room._originalRef && invoiceModal.value.room._originalRef.no) || '1T');
+            const teamSuffix = (!isConsolidated && invoiceModal.value.room && hasMultipleTeams(invoiceModal.value.room._originalRef, invoiceModal.value.room._date))
+              ? ` (${getRoomTeamLabel(invoiceModal.value.room._originalRef, invoiceModal.value.room._date)})`
+              : '';
+
+            const rows = [];
+            const drinks = isConsolidated
+              ? consolidatedDrinkItems.value
+              : getDrinkItems(invoiceModal.value.room._originalRef);
+
+            drinks.forEach(drink => {
+              if (!drink || !drink.type) return;
+              const name = drink.type === '소맥' ? '소맥' : (drink.type === '특수' ? '특수 양주' : '양주 ' + drink.type);
+              const unit = mode === 'cash'
+                ? getDrinkCashUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink)
+                : getDrinkCardUnitPrice(drink.type, getSpecialDrinkPrice(drink), drink);
+              const qtyLabel = drink.type === '소맥' ? '-' : `${getDrinkOriginalDisplayQty(drink)}병`;
+              const total = getDrinkOriginalTotalPrice(drink, mode);
+              rows.push({ name, unit: unit.toLocaleString(), qty: qtyLabel, amount: total.toLocaleString(), isDeduction: false });
+
+              const dedQty = getDrinkServiceDeductionQty(drink);
+              if (dedQty > 0) {
+                const dedAmt = getDrinkServiceDeductionPrice(drink, mode);
+                rows.push({
+                  name: `서비스 ${dedQty}병 차감`,
+                  unit: `-${unit.toLocaleString()}`,
+                  qty: `-${dedQty}병`,
+                  amount: `-${dedAmt.toLocaleString()}`,
+                  isDeduction: true
+                });
+              }
+            });
+
+            const svcList = isConsolidated ? consolidatedGroupedServiceFees.value : groupedServiceFees.value;
+            svcList.forEach(grp => {
+              rows.push({
+                name: `봉사료 (${grp.count}명 ${grp.timeLabel})`,
+                unit: grp.unitFee.toLocaleString(),
+                qty: String(grp.count),
+                amount: grp.totalFee.toLocaleString(),
+                isDeduction: false
+              });
+            });
+
+            const motelCount = isConsolidated ? consolidatedStoreMotelCount.value : invoiceModalStoreMotelItems.value.count;
+            if (motelCount > 0) {
+              rows.push({ name: '모텔비', unit: '50,000', qty: String(motelCount), amount: (motelCount * 50000).toLocaleString(), isDeduction: false });
             }
 
+            const personalUnit = mode === 'cash' ? 200000 : 250000;
+            const personalCount = isConsolidated ? consolidatedStorePersonalCount.value : invoiceModalStorePersonalItems.value.count;
+            if (personalCount > 0) {
+              rows.push({ name: '개인비', unit: personalUnit.toLocaleString(), qty: String(personalCount), amount: (personalCount * personalUnit).toLocaleString(), isDeduction: false });
+            }
+
+            const antaCount = isConsolidated ? consolidatedStoreAntaCount.value : invoiceModalStoreAntaItems.value.count;
+            if (antaCount > 0) {
+              rows.push({ name: '안타 (A)', unit: '150,000', qty: String(antaCount), amount: (antaCount * 150000).toLocaleString(), isDeduction: false });
+            }
+
+            const rtCount = isConsolidated
+              ? consolidatedRtCount.value
+              : ((invoiceModal.value.room && invoiceModal.value.room._originalRef && invoiceModal.value.room._originalRef.rtChecked) ? 1 : 0);
+            if (rtCount > 0) {
+              rows.push({ name: 'RT', unit: '20,000', qty: String(rtCount), amount: (rtCount * 20000).toLocaleString(), isDeduction: false });
+            }
+
+            const extras = isConsolidated
+              ? consolidatedExtras.value
+              : ((invoiceModal.value.room && invoiceModal.value.room._originalRef && invoiceModal.value.room._originalRef.extras) || []);
+            extras.forEach(ex => {
+              const amt = getExtraAmount(ex);
+              if (amt > 0) {
+                rows.push({ name: ex.type || '추가', unit: '-', qty: '1', amount: amt.toLocaleString(), isDeduction: false });
+              }
+            });
+
+            const grandTotal = isConsolidated
+              ? consolidatedGrandTotal.value
+              : (mode === 'cash'
+                ? calculateRoomTotalCash(invoiceModal.value.room._originalRef)
+                : calculateRoomTotalCard(invoiceModal.value.room._originalRef));
+
+            const scale = 2;
+            const width = 540;
+            const rowHeight = 42;
+            const accountBoxH = 34 + profile.accounts.length * 28;
+            const height = 250 + Math.max(rows.length, 2) * rowHeight + accountBoxH;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width * scale;
+            canvas.height = height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+
+            const fontFamily = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+            // Outer card
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, width, height);
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(12, 12, width - 24, height - 24);
+
+            // Title
+            ctx.fillStyle = '#09090b';
+            ctx.font = `900 30px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(isConsolidated ? '통 합 계 산 서' : '계 산 서', width / 2, 64);
+
+            // Room & Date
+            ctx.strokeStyle = '#27272a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(32, 114);
+            ctx.lineTo(width - 32, 114);
+            ctx.stroke();
+
+            ctx.fillStyle = '#52525b';
+            ctx.font = `600 16px ${fontFamily}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('Room No : ', 36, 98);
+            const roomLabelW = ctx.measureText('Room No : ').width;
+            ctx.fillStyle = '#18181b';
+            ctx.font = `800 18px ${fontFamily}`;
+            ctx.fillText(`${roomNo}${teamSuffix}`, 36 + roomLabelW, 98);
+
+            ctx.fillStyle = '#71717a';
+            ctx.font = `600 15px ${fontFamily}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`일자: ${dateText}`, width - 36, 98);
+
+            // Table header
+            const headerY = 148;
+            ctx.fillStyle = '#3f3f46';
+            ctx.font = `700 16px ${fontFamily}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('품 명', 36, headerY);
+            ctx.textAlign = 'right';
+            ctx.fillText('단 가', 345, headerY);
+            ctx.textAlign = 'center';
+            ctx.fillText('수량', 396, headerY);
+            ctx.textAlign = 'right';
+            ctx.fillText('금 액', width - 36, headerY);
+
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(32, headerY + 14);
+            ctx.lineTo(width - 32, headerY + 14);
+            ctx.stroke();
+
+            // Rows
+            let y = headerY + 44;
+            rows.forEach((r, idx) => {
+              ctx.fillStyle = r.isDeduction ? '#dc2626' : '#18181b';
+              ctx.font = `${r.isDeduction ? '700' : '600'} 16px ${fontFamily}`;
+              ctx.textAlign = 'left';
+              ctx.fillText(r.name, r.isDeduction ? 46 : 36, y);
+
+              ctx.fillStyle = r.isDeduction ? '#dc2626' : '#52525b';
+              ctx.font = `600 15px ${fontFamily}`;
+              ctx.textAlign = 'right';
+              ctx.fillText(r.unit, 345, y);
+
+              ctx.fillStyle = r.isDeduction ? '#dc2626' : '#18181b';
+              ctx.font = `700 16px ${fontFamily}`;
+              ctx.textAlign = 'center';
+              ctx.fillText(r.qty, 396, y);
+
+              ctx.fillStyle = r.isDeduction ? '#dc2626' : '#09090b';
+              ctx.font = `700 16px ${fontFamily}`;
+              ctx.textAlign = 'right';
+              ctx.fillText(r.amount, width - 36, y);
+
+              if (idx < rows.length - 1) {
+                ctx.strokeStyle = '#e4e4e7';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(36, y + 15);
+                ctx.lineTo(width - 36, y + 15);
+                ctx.stroke();
+              }
+              y += rowHeight;
+            });
+
+            // Total
+            const totalY = Math.max(y + 18, headerY + 150);
+            ctx.strokeStyle = '#27272a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(32, totalY - 22);
+            ctx.lineTo(width - 32, totalY - 22);
+            ctx.stroke();
+
+            ctx.fillStyle = '#18181b';
+            ctx.font = `800 18px ${fontFamily}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(`합 계 (${mode === 'cash' ? '현금가' : '카드가'})`, 36, totalY + 8);
+
+            ctx.fillStyle = '#dc2626';
+            ctx.font = `900 24px ${fontFamily}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`₩${grandTotal.toLocaleString()}`, width - 36, totalY + 10);
+
+            // Footer & Accounts
+            const footerTop = totalY + 42;
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(32, footerTop);
+            ctx.lineTo(width - 32, footerTop);
+            ctx.stroke();
+
+            ctx.fillStyle = '#18181b';
+            ctx.font = `800 20px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(profile.title, width / 2, footerTop + 34);
+
+            const boxY = footerTop + 50;
+            ctx.fillStyle = '#f4f4f5';
+            ctx.fillRect(36, boxY, width - 72, accountBoxH - 12);
+            ctx.strokeStyle = '#e4e4e7';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(36, boxY, width - 72, accountBoxH - 12);
+
+            ctx.font = `600 16px ${fontFamily}`;
+            profile.accounts.forEach((acc, i) => {
+              const ay = boxY + 26 + i * 26;
+              ctx.fillStyle = '#3f3f46';
+              ctx.textAlign = 'center';
+              const prefix = `${acc.bank} ${acc.number} `;
+              const holder = acc.holder;
+              const fullW = ctx.measureText(prefix + holder).width;
+              const startX = width / 2 - fullW / 2;
+              ctx.textAlign = 'left';
+              ctx.fillText(prefix, startX, ay);
+              ctx.fillStyle = '#18181b';
+              ctx.font = `800 16px ${fontFamily}`;
+              ctx.fillText(holder, startX + ctx.measureText(prefix).width, ay);
+              ctx.font = `600 16px ${fontFamily}`;
+            });
+
+            return canvas;
+          };
+
+          const captureInvoice = async (type, action = 'download') => {
+            if (isCapturingInvoice.value) return;
             isCapturingInvoice.value = true;
             showToast('이미지 생성 중...', 1500);
 
             try {
-              const canvas = await window.html2canvas(targetEl, {
-                scale: 2,
-                backgroundColor: '#fafafa',
-                useCORS: true,
-                logging: false,
-                scrollY: -window.scrollY
-              });
-
+              const canvas = drawReceiptCanvas(type);
               const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
               if (!blob) {
                 showToast('이미지 생성에 실패했습니다.');
@@ -1672,7 +1912,6 @@
               const fileName = `${profile.title}_${isConsolidated ? '통합계산서' : '계산서'}_${rawNo}_${rawDate}.png`.replace(/\s+/g, '_');
               const file = new File([blob], fileName, { type: 'image/png' });
 
-              // 'share' 버튼일 때만 모바일 공유 시트 우선 호출 (갤러리 저장 / 카톡 전송)
               if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
                 try {
                   await navigator.share({ files: [file], title: fileName });
@@ -1685,7 +1924,6 @@
                 }
               }
 
-              // 미지원 브라우저/PC fallback: PNG 파일 다운로드
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
